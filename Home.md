@@ -4,6 +4,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 * [`bad_bit_mask`](#bad_bit_mask)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
+* [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
 
 # `bad_bit_mask`
@@ -30,6 +31,11 @@ This code certainly does not do what it seems it should do. The only reason some
 Not equally evil, but still a bit misleading is a variant of the above where the bit mask is ineffective. For example, `x | 1 > 2` is equal to `x > 2` for all `x`. This is only relevant with a bitwise or.
 
 This lint is `Warn` by default.
+# `inline_always`
+
+This lint warns on items annotated with `#[inline(always)]`. While there are valid uses of this annotation (and once you know when to use it, by all means `allow` this lint), it's a common newbie-mistake to pepper one's code with it.
+
+As a rule of thumb, before slapping `#[inline(always)]` on a function, measure if that additional function call really affects your runtime profile sufficiently to make up for the increase in compile time. 
 
 # `linked_list`
 
