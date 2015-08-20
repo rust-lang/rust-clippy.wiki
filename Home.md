@@ -2,12 +2,19 @@ Welcome to the rust-clippy wiki!
 
 Here we aim to collect further explanations on the lints clippy provides. So without further ado:
 
+* [`approx_constant`](#approx_constant)
 * [`bad_bit_mask`](#bad_bit_mask)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
 * [`string_add`](#string_add)
 * [`string_add_assign`](#string_add_assign)
+
+# `approx_constant`
+
+This lint checks for floating point literals that approximate constants which are defined in `std::f32::consts` or `std::f64::consts`, respectively, suggesting to use the predefined constant. Usually, the definition in the standard library is more precise than what people come up with. If you find that your definition is actually more precise, please [file a Rust issue](https://github.com/rust-lang/rust/issues).
+
+This lint is `Warn` by default.
 
 # `bad_bit_mask`
 
