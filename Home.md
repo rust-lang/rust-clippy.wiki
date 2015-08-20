@@ -30,9 +30,16 @@ This code certainly does not do what it seems it should do. The only reason some
 
 # `ineffective_bit_mask`
 
-Not equally evil, but still a bit misleading is a variant of the above where the bit mask is ineffective. For example, `x | 1 > 2` is equal to `x > 2` for all `x`. This is only relevant with a bitwise or.
+Not equally evil, but still a bit misleading is a variant of the above where the bit mask is ineffective. For example, `x | 1 > 2` is equal to `x > 2` for all `x`. This is only relevant with a bitwise or / exclusive or and with a power of two (or one less, depending on comparison operator)
+compared value.
+
+|Comparison|Bit-Op   |Example    |equals |
+|----------|---------|-----------|-------|
+|`>` / `<=`|`|` / `^`|`x | 2 > 3`|`x > 3`|
+|`<` / `>=`|`|` / `^`|`x ^ 1 < 4`|`x < 4`|
 
 This lint is `Warn` by default.
+
 # `inline_always`
 
 This lint warns on items annotated with `#[inline(always)]`. While there are valid uses of this annotation (and once you know when to use it, by all means `allow` this lint), it's a common newbie-mistake to pepper one's code with it.
