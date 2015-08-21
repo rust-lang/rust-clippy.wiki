@@ -12,16 +12,19 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 # `approx_constant`
 
-This lint checks for floating point literals that approximate constants which are defined in `std::f32::consts` or `std::f64::consts`, respectively, suggesting to use the predefined constant. Usually, the definition in the standard library is more precise than what people come up with. If you find that your definition is actually more precise, please [file a Rust issue](https://github.com/rust-lang/rust/issues).
+**What it does:** This lint checks for floating point literals that approximate constants which are defined in `std::f32::consts` or `std::f64::consts`, respectively, suggesting to use the predefined constant. This lint is `Warn` by default.
 
-This lint is `Warn` by default.
+**Why is this bad?** Usually, the definition in the standard library is more precise than what people come up with. If you find that your definition is actually more precise, please [file a Rust issue](https://github.com/rust-lang/rust/issues).
+
+**Known problems:** If you happen to have a value that is within 1/8192 of a known constant, but is not *and should not* be the same, this lint will report your value anyway. We have not yet noticed any false positives in code we tested clippy with (this includes servo), but YMMV.
+
+**Example:** `let x = 3.14;`
 
 # `bad_bit_mask`
 
-This lint checks for incompatible bit masks in comparisons, e.g. 
-`x & 1 == 2`.
+**What it does:** This lint checks for incompatible bit masks in comparisons.
 
-This cannot work because the bit that makes up the value *two* was zeroed out by the bit-and with *1*. So the formula for detecting if an expression of the type  `_ <bit_op> m <cmp_op> c` (where `<bit_op>`
+The formula for detecting if an expression of the type  `_ <bit_op> m <cmp_op> c` (where `<bit_op>`
 is one of {`&`, '|'} and `<cmp_op>` is one of {`!=`, `>=`, `>`, `!=`, `>=`, `>`}) can be determined from the following table:
 
 |Comparison  |Bit-Op|Example     |is always|Formula               |
@@ -33,12 +36,17 @@ is one of {`&`, '|'} and `<cmp_op>` is one of {`!=`, `>=`, `>`, `!=`, `>=`, `>`}
 |`<`  or `>=`| `|`  |`x | 1 < 1` |`false`  |`m >= c`              |
 |`<=` or `>` | `|`  |`x | 1 > 0` |`true`   |`m > c`               |
 
-This code certainly does not do what it seems it should do. The only reason someone would write this intentionally is to win an underhanded Rust contest or create a test-case for this lint. Therefore this lint is `Deny` by default.
+**Why is this bad?** If the bits that the comparison cares about are always set to zero or one by the bit mask, the comparison is constant `true` or `false` (depending on mask, compared value, and operators). 
+
+So the code is actively misleading, and the only reason someone would write this intentionally is to win an underhanded Rust contest or create a test-case for this lint. Therefore this lint is `Deny` by default.
+
+**Known problems:** None
+
+**Example:** `x & 1 == 2` (also see table above)
 
 # `ineffective_bit_mask`
 
-Not equally evil, but still a bit misleading is a variant of the above where the bit mask is ineffective. For example, `x | 1 > 2` is equal to `x > 2` for all `x`. This is only relevant with a bitwise or / exclusive or and with a power of two (or one less, depending on comparison operator)
-compared value.
+**What it does:** This lint checks for bit masks in comparisons which can be removed without changing the outcome. The basic structure can be seen in the following table:
 
 |Comparison|Bit-Op   |Example    |equals |
 |----------|---------|-----------|-------|
@@ -47,28 +55,70 @@ compared value.
 
 This lint is `Warn` by default.
 
+**Why is this bad?** Not equally evil as [`bad_bit_mask`](#bad_bit_mask), but still a bit misleading, because the bit mask is ineffective.
+
+**Known problems:** False negatives: This lint will only match instances where we have figured out the math (which is for a power-of-two compared value). This means things like `x | 1 >= 7` (which would be better written as `x >= 6`) will not be reported (but bit masks like this are fairly uncommon). 
+
+**Example:** `x | 1 > 3` (also see table above)
+
 # `inline_always`
 
-This lint warns on items annotated with `#[inline(always)]`. While there are valid uses of this annotation (and once you know when to use it, by all means `allow` this lint), it's a common newbie-mistake to pepper one's code with it.
+**What it does:** This lint warns on items annotated with `#[inline(always)]`, unless the annotated function is empty or simply panics.
 
-As a rule of thumb, before slapping `#[inline(always)]` on a function, measure if that additional function call really affects your runtime profile sufficiently to make up for the increase in compile time. 
+**Why is this bad?** While there are valid uses of this annotation (and once you know when to use it, by all means `allow` this lint), it's a common newbie-mistake to pepper one's code with it.
+
+As a rule of thumb, before slapping `#[inline(always)]` on a function, measure if that additional function call really affects your runtime profile sufficiently to make up for the increase in compile time.
+
+**Known problems:** False positives, big time. This lint is meant to be deactivated by everyone doing serious performance work. This means having done the measurement.
+
+**Example:**
+```
+#[inline(always)]
+fn not_quite_hot_code(..) { ... }
+```
 
 # `linked_list`
 
-The message of this lint is clear. But why do we warn on using linked lists?
+**What it does:** This lint checks for usage of any `LinkedList`, suggesting to use a `Vec` or `RingBuf`.
 
-Gankro says:
+**Why is this bad?** Gankro says:
 
->The TL;DR of LinkedList is that it's built on a massive amount of pointers and indirection. It wastes memory, it has terrible cache locality, and is all-around slow. RingBuf, while "only" amortized for push/pop, should be faster in the general case for almost every possible workload, and isn't even amortized at all if you can predict the capacity you need.
+>The TL;DR of `LinkedList` is that it's built on a massive amount of pointers and indirection. It wastes memory, it has terrible cache locality, and is all-around slow. `RingBuf`, while "only" amortized for push/pop, should be faster in the general case for almost every possible workload, and isn't even amortized at all if you can predict the capacity you need.
 >
-> LinkedLists are only really good if you're doing a lot of merging or splitting of lists. This is because they can just mangle some pointers instead of actually copying the data. Even if you're doing a lot of insertion in the middle of the list, RingBuf can still be better because of how expensive it is to seek to the middle of a LinkedList.
+> `LinkedList`s are only really good if you're doing a lot of merging or splitting of lists. This is because they can just mangle some pointers instead of actually copying the data. Even if you're doing a lot of insertion in the middle of the list, `RingBuf` can still be better because of how expensive it is to seek to the middle of a `LinkedList`.
+
+**Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
+
+**Example:** `let x = LinkedList::new();`
 
 # `string_add`
 
-The `string_add` lint matches all instances of `x + _` where `x` is of type `String`, but only if [`string_add_assign`](#string_add_assign) does *not* match. Why should String addition be a bad thing? This particular `Add` implementation is asymmetric (the other operand need not be `String`, but `x` does), while addition as mathematically defined is symmetric, also the `String::push_str(_)` function is a perfectly good replacement.
+**What it does:** The `string_add` lint matches all instances of `x + _` where `x` is of type `String`, but only if [`string_add_assign`](#string_add_assign) does *not* match. 
+
+**Why is this bad?** It's not bad in and of itself. However, this particular `Add` implementation is asymmetric (the other operand need not be `String`, but `x` does), while addition as mathematically defined is symmetric, also the `String::push_str(_)` function is a perfectly good replacement. Therefore some dislike it and wish not to have it in their code.
 
 That said, some people think that String addition, having a long tradition in other languages is actually fine, which is why we decided to make this particular lint `allow` by default.
 
+**Known problems:** None
+
+**Example:**
+
+```
+let x = "Hello".to_owned();
+x + ", World"
+```
+
 # `string_add_assign`
 
-This lint matches code of the form `x = x + y` (without `let`!), because this expression needs another copy as opposed to `x.push_str(y)` (in practice LLVM will usually elide it, though). Despite [llogiq](https://github.com/llogiq)'s reservations, this lint also is `allow` by default, as some people opine that it's more readable.
+**What it does:** This lint matches code of the form `x = x + y` (without `let`!)
+
+**Why is this bad?** Because this expression needs another copy as opposed to `x.push_str(y)` (in practice LLVM will usually elide it, though). Despite [llogiq](https://github.com/llogiq)'s reservations, this lint also is `allow` by default, as some people opine that it's more readable.
+
+**Known problems:** None. Well apart from the lint being `allow` by default. :smile:
+
+**Example:**
+
+```
+let mut x = "Hello".to_owned();
+x = x + ", World"
+```
