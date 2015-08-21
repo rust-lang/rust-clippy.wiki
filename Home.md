@@ -5,6 +5,9 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 * [`approx_constant`](#approx_constant)
 * [`bad_bit_mask`](#bad_bit_mask)
 * [`box_vec`](#box_vec)
+* [`cast_possible_truncation`](#cast_possible_truncation)
+* [`cast_precision_loss`](#cast_precision_loss)
+* [`cast_sign_loss`](#cast_sign_loss)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
@@ -54,6 +57,38 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `struct X { values: Box<Vec<Foo>> }`
+
+# `cast_possible_truncation`
+
+**What it does:** This lint checks for on casts between numerical types that may truncate large values. This is expected behavior, so the cast is `Allow` by default.
+
+**Why is this bad?** In some problem domains, it is good practice to avoid truncation. This lint can be activated to help assess where additional checks could be beneficial.
+
+**Known problems:** None
+
+**Example:** `fn as_u8(x: u64) -> u8 { x as u8 }`
+
+# `cast_precision_loss`
+
+**What it does:** This lint checks for casts from any numerical to a float type where the receiving type cannot store all values from the original type without rounding errors. This possible rounding is to be expected, so this lint is `Allow` by default.
+
+Basically, this warns on casting any integer with 32 or more bits to `f32` or any 64-bit integer to `f64`.
+
+**Why is this bad?** It's not bad at all. But in some applications it can be helpful to know where precision loss can take place. This lint can help find those places in the code.
+
+**Known problems:** None
+
+**Example:** `let x = u64::MAX; x as f64`
+
+# `cast_sign_loss`
+
+**What it does:** This lint checks for casts from a signed to an unsigned numerical type. In this case, negative values wrap around to large positive values, which can be quite surprising in practice. However, as the cast works as defined, this lint is `Allow` by default.
+
+**Why is this bad?** Possibly surprising results. You can activate this lint as a one-time check to see where numerical wrapping can arise.
+
+**Known problems:** None
+
+**Example:** `let y : i8 = -1; y as u64` will return 18446744073709551615
 
 # `ineffective_bit_mask`
 
