@@ -4,6 +4,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 * [`approx_constant`](#approx_constant)
 * [`bad_bit_mask`](#bad_bit_mask)
+* [`box_vec`](#box_vec)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
@@ -43,6 +44,16 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `x & 1 == 2` (also see table above)
+
+# `box_vec`
+
+**What it does:** This lint checks for use of `Box<Vec<_>>` anywhere in the code.
+
+**Why is this bad?** `Vec` already keeps its contents in a separate area on the heap. So if you `Box` it, you just add another level of indirection without any benefit whatsoever.
+
+**Known problems:** None
+
+**Example:** `struct X { values: Box<Vec<Foo>> }`
 
 # `ineffective_bit_mask`
 
