@@ -6,6 +6,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 * [`bad_bit_mask`](#bad_bit_mask)
 * [`box_vec`](#box_vec)
 * [`cast_possible_truncation`](#cast_possible_truncation)
+* [`cast_possible_wrap`](#cast_possible_wrap)
 * [`cast_precision_loss`](#cast_precision_loss)
 * [`cast_sign_loss`](#cast_sign_loss)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
@@ -67,6 +68,16 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `fn as_u8(x: u64) -> u8 { x as u8 }`
+
+# `cast_possible_wrap`
+
+**What it does:** This lint checks for casts from an unsigned type to a signed type of the same size. Performing such a cast is a 'no-op' for the compiler, i.e nothing is changed at the bit level, and the binary representation of the value is reinterpreted. This can cause wrapping if the value is too big for the target signed type. However, the cast works as defined, so this lint is `Allow` by default.
+
+**Why is this bad?** While such a cast is not bad in itself, the results can be surprising when this is not the intended behavior, as demonstrated by the example below.
+
+**Known problems:** None
+
+**Example:** `u32::MAX as i32` will yield a value of `-1`.
 
 # `cast_precision_loss`
 
