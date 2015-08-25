@@ -12,6 +12,10 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
+* [`shadow`](#shadow)
+* [`shadow_reuse`](#shadow_reuse)
+* [`shadow_same`](#shadow_same)
+* [`shadow_unrelated`](#shadow_unrelated)
 * [`string_add`](#string_add)
 * [`string_add_assign`](#string_add_assign)
 
@@ -147,6 +151,40 @@ fn not_quite_hot_code(..) { ... }
 **Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:** `let x = LinkedList::new();`
+
+# `shadow`
+
+This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unrelated` and allows to set the lint level for all three.
+
+# `shadow_reuse`
+
+**What it does:** This lint checks for bindings that shadow other bindings already in scope, while reusing the original value. It is `Allow` by default.
+
+**Why is this bad?** Not too much, in fact it's a common pattern in Rust code. Still, some argue that name shadowing like this hurts readability, because a value may be bound to different things depending on position in the code.
+
+**Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
+
+**Example:** `let x = x + 1`
+
+# `shadow_same`
+
+**What it does:** This lint checks for bindings that shadow other bindings already in scope, while just changing reference level or mutability. It is `Allow` by default.
+
+**Why is this bad?** Not much, in fact it's a very common pattern in Rust code. Still, some may opt to avoid it in their code base, they can set this lint to `Warn` (or use the [`shadow`](#shadow) lint group). 
+
+**Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
+
+**Example:** `let x = &x`
+
+# `shadow_unrelated`
+
+**What it does:** This lint checks for bindings that shadow other bindings already in scope, either without a initialization or with one that does not even use the original value. This lint is `Warn` by default.
+
+**Why is this bad?** Name shadowing can hurt readability, especially in large code bases, because it is easy to lose track of the active binding at any place in the code. This can be alleviated by either giving more specific names to bindings ore introducing more scopes to contain the bindings.
+
+**Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
+
+**Example:** `let x = y; let x = z; // shadows the earlier binding`
 
 # `string_add`
 
