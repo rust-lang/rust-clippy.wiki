@@ -13,6 +13,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
+* [`precedence`](#precedence)
 * [`shadow`](#shadow)
 * [`shadow_reuse`](#shadow_reuse)
 * [`shadow_same`](#shadow_same)
@@ -162,6 +163,16 @@ fn not_quite_hot_code(..) { ... }
 **Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:** `let x = LinkedList::new();`
+
+# precedence
+
+**What it does:** This lint checks for mixed usage of arithmetic and bit shifting/combining operators without parentheses and `Warn`s by default, suggesting to add parenthesis.
+
+**Why is this bad?** Because not everyone knows the precedence of those operators by heart, so expressions like these may trip others trying to reason about the code.
+
+**Known problems:** None
+
+**Example:** `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 
 # `shadow`
 
