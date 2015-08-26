@@ -9,6 +9,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 * [`cast_possible_wrap`](#cast_possible_wrap)
 * [`cast_precision_loss`](#cast_precision_loss)
 * [`cast_sign_loss`](#cast_sign_loss)
+* [`cmp_nan`](#cmp_nan)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
 * [`linked_list`](#linked_list)
@@ -104,6 +105,16 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** None
 
 **Example:** `let y : i8 = -1; y as u64` will return 18446744073709551615
+
+# `cmp_nan`
+
+**What it does:** This lint checks for comparisons to NAN. It is `Deny` by default.
+
+**Why is this bad?** NAN does not compare meaningfully to anything – not even itself – so those comparisons are simply wrong.
+
+**Known problems:** None
+
+**Example:** `x == NAN`
 
 # `ineffective_bit_mask`
 
