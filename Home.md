@@ -2,55 +2,55 @@ Welcome to the rust-clippy wiki!
 
 Here we aim to collect further explanations on the lints clippy provides. So without further ado:
 
-* [`approx_constant`](#approx_constant)
-* [`bad_bit_mask`](#bad_bit_mask)
-* [`box_vec`](#box_vec)
-* [`cast_possible_truncation`](#cast_possible_truncation)
-* [`cast_possible_wrap`](#cast_possible_wrap)
-* [`cast_precision_loss`](#cast_precision_loss)
-* [`cast_sign_loss`](#cast_sign_loss)
-* [`cmp_nan`](#cmp_nan)
-* [`cmp_owned`](#cmp_owned)
-* [`collapsible_if`](#collapsible_if)
-* [`eq_op`](#eq_op)
-* [`explicit_iter_loop`](#explicit_iter_loop)
-* [`float_cmp`](#float_cmp)
-* [`identity_op`](#identity_op)
-* [`ineffective_bit_mask`](#ineffective_bit_mask)
-* [`inline_always`](#inline_always)
-* [`iter_next_loop`](#iter_next_loop)
-* [`len_without_is_empty`](#len_without_is_empty)
-* [`len_zero`](#len_zero)
-* [`let_and_return`](#let_and_return)
-* [`let_unit_value`](#let_unit_value)
-* [`linked_list`](#linked_list)
-* [`match_ref_pats`](#match_ref_pats)
-* [`modulo_one`](#modulo_one)
-* [`mut_mut`](#mut_mut)
-* [`needless_bool`](#needless_bool)
-* [`needless_lifetimes`](#needless_lifetimes)
-* [`needless_range_loop`](#needless_range_loop)
-* [`needless_return`](#needless_return)
-* [`non_ascii_literal`](#non_ascii_literal)
-* [`option_unwrap_used`](#option_unwrap_used)
-* [`precedence`](#precedence)
-* [`ptr_arg`](#ptr_arg)
-* [`range_step_by_zero`](#range_step_by_zero)
-* [`redundant_closure`](#redundant_closure)
-* [`result_unwrap_used`](#result_unwrap_used)
-* [`shadow`](#shadow)
-* [`shadow_reuse`](#shadow_reuse)
-* [`shadow_same`](#shadow_same)
-* [`shadow_unrelated`](#shadow_unrelated)
-* [`single_match`](#single_match)
-* [`str_to_string`](#str_to_string)
-* [`string_add`](#string_add)
-* [`string_add_assign`](#string_add_assign)
-* [`string_to_string`](#string_to_string)
-* [`toplevel_ref_arg`](#toplevel_ref_arg)
-* [`type_complexity`](#type_complexity)
-* [`unit_cmp`](#unit_cmp)
-* [`zero_width_space`](#zero_width_space)
+[`approx_constant`](#approx_constant)
+[`bad_bit_mask`](#bad_bit_mask)
+[`box_vec`](#box_vec)
+[`cast_possible_truncation`](#cast_possible_truncation)
+[`cast_possible_wrap`](#cast_possible_wrap)
+[`cast_precision_loss`](#cast_precision_loss)
+[`cast_sign_loss`](#cast_sign_loss)
+[`cmp_nan`](#cmp_nan)
+[`cmp_owned`](#cmp_owned)
+[`collapsible_if`](#collapsible_if)
+[`eq_op`](#eq_op)
+[`explicit_iter_loop`](#explicit_iter_loop)
+[`float_cmp`](#float_cmp)
+[`identity_op`](#identity_op)
+[`ineffective_bit_mask`](#ineffective_bit_mask)
+[`inline_always`](#inline_always)
+[`iter_next_loop`](#iter_next_loop)
+[`len_without_is_empty`](#len_without_is_empty)
+[`len_zero`](#len_zero)
+[`let_and_return`](#let_and_return)
+[`let_unit_value`](#let_unit_value)
+[`linked_list`](#linked_list)
+[`match_ref_pats`](#match_ref_pats)
+[`modulo_one`](#modulo_one)
+[`mut_mut`](#mut_mut)
+[`needless_bool`](#needless_bool)
+[`needless_lifetimes`](#needless_lifetimes)
+[`needless_range_loop`](#needless_range_loop)
+[`needless_return`](#needless_return)
+[`non_ascii_literal`](#non_ascii_literal)
+[`option_unwrap_used`](#option_unwrap_used)
+[`precedence`](#precedence)
+[`ptr_arg`](#ptr_arg)
+[`range_step_by_zero`](#range_step_by_zero)
+[`redundant_closure`](#redundant_closure)
+[`result_unwrap_used`](#result_unwrap_used)
+[`shadow`](#shadow)
+[`shadow_reuse`](#shadow_reuse)
+[`shadow_same`](#shadow_same)
+[`shadow_unrelated`](#shadow_unrelated)
+[`single_match`](#single_match)
+[`str_to_string`](#str_to_string)
+[`string_add`](#string_add)
+[`string_add_assign`](#string_add_assign)
+[`string_to_string`](#string_to_string)
+[`toplevel_ref_arg`](#toplevel_ref_arg)
+[`type_complexity`](#type_complexity)
+[`unit_cmp`](#unit_cmp)
+[`zero_width_space`](#zero_width_space)
 
 # `approx_constant`
 
@@ -149,11 +149,64 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Example:** `x == NAN`
 
 # `cmp_owned`
+
+**What it does:** This lint checks for conversions to owned values just for the sake of a comparison. It is `Warn` by default.
+
+**Why is this bad?** The comparison can operate on a reference, so creating an owned value effectively throws it away directly afterwards, which is needlessly consuming cozde and heap space.
+
+**Known problems:** None
+
+**Example:** `x.to_owned() == y`
+
 # `collapsible_if`
+
+**What it does:** This lint checks for nested `if`-statements which can be collapsed by `&&`-combining their conditions. It is `Warn` by default.
+
+**Why is this bad?** Each `if`-statement adds one level of nesting, which makes code look more complex than it really is.
+
+**Known problems:** None
+
+**Example:** `if x { if y { .. } }`
+
 # `eq_op`
+
+**What it does:** This lint checks for equal operands to comparisons and bitwise binary operators (`&`, `|` and `^`). It is `Warn` by default.
+
+**Why is this bad?** This is usually just a typo.
+
+**Known problems:** False negatives: We had some false positives regarding calls (notably [racer](https://github.com/phildawes/racer) had one instance of `x.pop() && x.pop()`), so we removed matching any function or method calls. We may introduce a whitelist of known pure functions in the future.
+
+**Example:** `x + 1 == x + 1`
+
 # `explicit_iter_loop`
+
+**What it does:** This lint checks for loops on `x.iter()` where `&x` will do, and suggest the latter. It is `Warn` by default.
+
+**Why is this bad?** Readability.
+
+**Known problems:** False negatives. We currently only warn on some known types.
+
+**Example:** `for x in y.iter() { .. }` (where y is a `Vec` or slice)
+
 # `float_cmp`
+
+**What it does:** This lint checks for (in-)equality comparisons on floating-point values (apart from zero). It is `Warn` by default.
+
+**Why is this bad?** Floating point calculations are usually imprecise, as such asking if two values are *exactly* equal is usually asking for trouble. For a good guide on what to do, see [the floating point guide](http://www.floating-point-gui.de/errors/comparison).
+
+**Known problems:** None
+
+**Example:** `y == 1.23f64`
+
 # `identity_op`
+
+**What it does:** This lint checks for identity operations, e.g. `x + 0`. It is `Warn` by default.
+
+**Why is this bad?** This code can be removed without changing the meaning. So it just obscures what's going on. Delete it mercilessly.
+
+**Known problems:** None
+
+**Example:** `x / 1 + 0 * 1 - 0 | 0`
 
 # `ineffective_bit_mask`
 
@@ -189,10 +242,59 @@ fn not_quite_hot_code(..) { ... }
 ```
 
 # `iter_next_loop`
+
+**What it does:** This lint checks for loops on `x.next()`. It is `Warn` by default.
+
+**Why is this bad?** `next()` returns either `Some(value)` if there was a value, or `None` otherwise. The insiduous thing is that `Option<_>` implements `IntoIterator`, so that possibly one value will be iterated, leading to some hard to find bugs. No one will want to write such code [except to win an Underhanded Rust Contest](https://www.reddit.com/r/rust/comments/3hb0wm/underhanded_rust_contest/cu5yuhr).
+
+**Known problems:** None
+
+**Example:** `for x in y.next() { .. }`
+
 # `len_without_is_empty`
+
+**What it does:** This lint checks for items that implement `.len()` but not `.is_empty()`. It is `Warn` by default.
+
+**Why is this bad?** It is good custom to have both methods, because for some data structures, asking about the length will be a costly operation, whereas `.is_empty()` can usually answer in constant time. Also it used to lead to false positives on the [`len_zero`](#len_zero) lint – currently that lint will ignore such entities.
+
+**Known problems:** None
+
+**Example:**
+```
+impl X { 
+    fn len(&self) -> usize { .. } 
+}
+```
+
 # `len_zero`
+
+**What it does:** This lint checks for getting the length of something via `.len()` just to compare to zero, and suggests using `.is_empty()` where applicable. It is `Warn` by default.
+
+**Why is this bad?** Some structures can answer `.is_empty()` much faster than calculating their length. So it is good to get into the habit of using `.is_empty()`, and having it is cheap. Besides, it makes the intent clearer than a comparison.
+
+**Known problems:** None
+
+**Example:** `if x.len() == 0 { .. }`
+
 # `let_and_return`
+
+**What it does:** This lint checks for `let`-bindings, which are subsequently returned. It is `Warn` by default.
+
+**Why is this bad?** It is just extraneous code. Remove it to make your code more rusty.
+
+**Known problems:** None
+
+**Example:** `{ let x = ..; x }`
+
 # `let_unit_value`
+
+**What it does:** This lint checks for binding a unit value. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
 
 # `linked_list`
 
@@ -209,14 +311,102 @@ fn not_quite_hot_code(..) { ... }
 **Example:** `let x = LinkedList::new();`
 
 # `match_ref_pats`
+
+**What it does:** This lint checks for matches where all arms match a reference, suggesting to remove the reference and deref the matched expression instead. It is `Warn` by default.
+
+**Why is this bad?** It just makes the code less readable. That reference destructuring adds nothing to the code.
+
+**Known problems:** None
+
+**Example:**
+
+```
+match &x {
+    &A(ref y) => foo(y),
+    &B => bar(),
+    _ => frob(&x),
+}
+```
+
 # `modulo_one`
+
+**What it does:** This lint checks for getting the remainder of a division by one. It is `Warn` by default.
+
+**Why is this bad?** The result can only ever be zero. No one will write such code deliberately, unless trying to win an Underhanded Rust Contest. Even for that contest, it's probably a bad idea. Use something more underhanded.
+
+**Known problems:** None
+
+**Example:** `x % 1`
+
 # `mut_mut`
+
+**What it does:** This lint checks for instances of `mut mut` references. It is `Warn` by default.
+
+**Why is this bad?** Multiple `mut`s don't add anything meaningful to the source.
+
+**Known problems:** None
+
+**Example:** `let x = &mut &mut y;`
+
 # `needless_bool`
+
+**What it does:** This lint checks for expressions of the form `if c { true } else { false }` (or vice versa) and suggest using the condition directly. It is `Warn` by default.
+
+**Why is this bad?** Such expressions in code usually show that the author has no idea about boolean logic.
+
+**Known problems:** Maybe false positives: Sometimes, the two branches are painstakingly documented (which we of course do not detect), so they *may* have some value. Even then, the documentation can be rewritten to match the shorter code.
+
+**Example:** `if x { false } else { true }`
+
 # `needless_lifetimes`
+
+**What it does:** This lint checks for lifetime annotations which can be removed by relying on lifetime elision. It is `Warn` by default.
+
+**Why is this bad?** The additional lifetimes make the code look more complicated, while there is nothing out of the ordinary going on. Removing them leads to more readable code.
+
+**Known problems:** None
+
+**Example:** `fn in_and_out<'a>(x: &'a u8, _y: u8) -> &'a u8 { x }`
+
 # `needless_range_loop`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `needless_return`
+
+**What it does:** This lint checks for return statements at the end of a block. It is `Warn` by default.
+
+**Why is this bad?** Removing the `return` and semicolon will make the code look more rusty.
+
+**Known problems:** None
+
+**Example:** `fn foo(x: usize) { return x; }`
+
 # `non_ascii_literal`
+
+**What it does:** This lint checks for non-ascii values in code. It is `Allow` by default.
+
+**Why is this bad?** Yeah, we know, the 90's called and wanted their charset back. Even so, there still are editors and other programs out there that don't work well with unicode. So if the code is meant to be used internationally, on multiple operating systems, or has other portability requirements, activating this lint could be useful.
+
+**Known problems:** None
+
+**Example:** `let x = "Hä?"`
+
 # `option_unwrap_used`
+
+**What it does:** This lint checks for `.unwrap()` calls on `Option`s. It is `Allow` by default.
+
+**Why is this bad?** Usually it is better to at least call `.except(_)` with a more helpful message. Still, for a lot of quick-and-dirty code, `unwrap` is a good choice, which is why this lint is `Allow` by default.
+
+**Known problems:** None
+
+**Example:** `x.unwrap()`
 
 # `precedence`
 
@@ -229,9 +419,44 @@ fn not_quite_hot_code(..) { ... }
 **Example:** `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 
 # `ptr_arg`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `range_step_by_zero`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `redundant_closure`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `result_unwrap_used`
+
+**What it does:** This lint checks for `.unwrap()` calls on `Result`s. It is `Allow` by default.
+
+**Why is this bad?** Not all `Error`s implement good messages on display. Therefore it may be beneficial to look at the places where they may get displayed. Activate this lint to do just that.
+
+**Known problems:** None
+
+**Example:** `x.unwrap()`
 
 # `shadow`
 
@@ -268,7 +493,24 @@ This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unr
 **Example:** `let x = y; let x = z; // shadows the earlier binding`
 
 # `single_match`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `str_to_string`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
 
 # `string_add`
 
@@ -303,7 +545,51 @@ x = x + ", World"
 ```
 
 # `string_to_string`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `toplevel_ref_arg`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `type_complexity`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `unit_cmp`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
+
 # `zero_width_space`
+
+**What it does:** This lint checks for TODO. It is `Warn` by default.
+
+**Why is this bad?** TODO
+
+**Known problems:** None
+
+**Example:** `TODO`
