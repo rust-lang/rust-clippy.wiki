@@ -10,16 +10,47 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 * [`cast_precision_loss`](#cast_precision_loss)
 * [`cast_sign_loss`](#cast_sign_loss)
 * [`cmp_nan`](#cmp_nan)
+* [`cmp_owned`](#cmp_owned)
+* [`collapsible_if`](#collapsible_if)
+* [`eq_op`](#eq_op)
+* [`explicit_iter_loop`](#explicit_iter_loop)
+* [`float_cmp`](#float_cmp)
+* [`identity_op`](#identity_op)
 * [`ineffective_bit_mask`](#ineffective_bit_mask)
 * [`inline_always`](#inline_always)
+* [`iter_next_loop`](#iter_next_loop)
+* [`len_without_is_empty`](#len_without_is_empty)
+* [`len_zero`](#len_zero)
+* [`let_and_return`](#let_and_return)
+* [`let_unit_value`](#let_unit_value)
 * [`linked_list`](#linked_list)
+* [`match_ref_pats`](#match_ref_pats)
+* [`modulo_one`](#modulo_one)
+* [`mut_mut`](#mut_mut)
+* [`needless_bool`](#needless_bool)
+* [`needless_lifetimes`](#needless_lifetimes)
+* [`needless_range_loop`](#needless_range_loop)
+* [`needless_return`](#needless_return)
+* [`non_ascii_literal`](#non_ascii_literal)
+* [`option_unwrap_used`](#option_unwrap_used)
 * [`precedence`](#precedence)
+* [`ptr_arg`](#ptr_arg)
+* [`range_step_by_zero`](#range_step_by_zero)
+* [`redundant_closure`](#redundant_closure)
+* [`result_unwrap_used`](#result_unwrap_used)
 * [`shadow`](#shadow)
 * [`shadow_reuse`](#shadow_reuse)
 * [`shadow_same`](#shadow_same)
 * [`shadow_unrelated`](#shadow_unrelated)
+* [`single_match`](#single_match)
+* [`str_to_string`](#str_to_string)
 * [`string_add`](#string_add)
 * [`string_add_assign`](#string_add_assign)
+* [`string_to_string`](#string_to_string)
+* [`toplevel_ref_arg`](#toplevel_ref_arg)
+* [`type_complexity`](#type_complexity)
+* [`unit_cmp`](#unit_cmp)
+* [`zero_width_space`](#zero_width_space)
 
 # `approx_constant`
 
@@ -117,6 +148,13 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 
 **Example:** `x == NAN`
 
+# `cmp_owned`
+# `collapsible_if`
+# `eq_op`
+# `explicit_iter_loop`
+# `float_cmp`
+# `identity_op`
+
 # `ineffective_bit_mask`
 
 **What it does:** This lint checks for bit masks in comparisons which can be removed without changing the outcome. The basic structure can be seen in the following table:
@@ -150,6 +188,12 @@ As a rule of thumb, before slapping `#[inline(always)]` on a function, measure i
 fn not_quite_hot_code(..) { ... }
 ```
 
+# `iter_next_loop`
+# `len_without_is_empty`
+# `len_zero`
+# `let_and_return`
+# `let_unit_value`
+
 # `linked_list`
 
 **What it does:** This lint checks for usage of any `LinkedList`, suggesting to use a `Vec` or `RingBuf`.
@@ -164,7 +208,17 @@ fn not_quite_hot_code(..) { ... }
 
 **Example:** `let x = LinkedList::new();`
 
-# precedence
+# `match_ref_pats`
+# `modulo_one`
+# `mut_mut`
+# `needless_bool`
+# `needless_lifetimes`
+# `needless_range_loop`
+# `needless_return`
+# `non_ascii_literal`
+# `option_unwrap_used`
+
+# `precedence`
 
 **What it does:** This lint checks for mixed usage of arithmetic and bit shifting/combining operators without parentheses and `Warn`s by default, suggesting to add parenthesis.
 
@@ -173,6 +227,11 @@ fn not_quite_hot_code(..) { ... }
 **Known problems:** None
 
 **Example:** `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
+
+# `ptr_arg`
+# `range_step_by_zero`
+# `redundant_closure`
+# `result_unwrap_used`
 
 # `shadow`
 
@@ -208,6 +267,9 @@ This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unr
 
 **Example:** `let x = y; let x = z; // shadows the earlier binding`
 
+# `single_match`
+# `str_to_string`
+
 # `string_add`
 
 **What it does:** The `string_add` lint matches all instances of `x + _` where `x` is of type `String`, but only if [`string_add_assign`](#string_add_assign) does *not* match. 
@@ -239,3 +301,9 @@ x + ", World"
 let mut x = "Hello".to_owned();
 x = x + ", World"
 ```
+
+# `string_to_string`
+# `toplevel_ref_arg`
+# `type_complexity`
+# `unit_cmp`
+# `zero_width_space`
