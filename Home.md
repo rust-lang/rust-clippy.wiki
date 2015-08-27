@@ -290,11 +290,11 @@ impl X {
 
 **What it does:** This lint checks for binding a unit value. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** A unit value cannot ever be used anywhere. So binding one is kind of pointless.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `let x = { 1; };`
 
 # `linked_list`
 
@@ -370,13 +370,18 @@ match &x {
 
 # `needless_range_loop`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for looping over the range of 0..len of some collection just to get the values by index. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** Just iterating the collection itself makes the intent more clear and is probably faster.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:**
+```
+for i in 0..vec.len() {
+    println!("{}", vec[i]);
+}
+```
 
 # `needless_return`
 
@@ -420,33 +425,33 @@ match &x {
 
 # `ptr_arg`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for function arguments of type `&String` or `&Vec` unless the references are mutable. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** Requiring the argument to be of the specific size makes the function less useful for no benefit; slices in the form of `&[T]` or `&str` usually suffice and can be obtained from other types, too.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `fn foo(&Vec<u32>) { .. }`
 
 # `range_step_by_zero`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for iterating over ranges with a `.step_by(0)`. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** This very much looks like an oversight, since with `loop { .. }` there is an obvious better way to endlessly loop. 
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `for x in (5..5).step_by(0) { .. }`
 
 # `redundant_closure`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for closures which just call another function where the function can be called directly. `unsafe` functions or calls where types get adjusted are ignored. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** Needlessly creating a closure just costs heap space and adds code for no benefit.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `xs.map(|x| foo(x)` where `foo(_)` is a plain function that takes the exact argument type of `x`.
 
 # `result_unwrap_used`
 
@@ -494,23 +499,29 @@ This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unr
 
 # `single_match`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for matches with a single arm where an `if let` will usually suffice. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** Just readability – `if let` nests less than a `match`.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** 
+```
+match x {
+    Some(ref foo) -> bar(foo),
+    _ => ()
+}
+```
 
 # `str_to_string`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for `.to_string()` method calls on values of type `&str`. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** This uses the whole formatting machinery just to clone a string. Using `.to_owned()` is lighter on resources. You can also consider using a [`Cow<'a, str>`](http://doc.rust-lang.org/std/borrow/enum.Cow.html) instead in some cases.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `s.to_string()` where `s: &str`
 
 # `string_add`
 
@@ -546,50 +557,50 @@ x = x + ", World"
 
 # `string_to_string`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for `.to_string()` method calls on values of type `String`. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** As our string is already owned, this whole operation is basically a no-op.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `s.to_string()` where `s: String`
 
 # `toplevel_ref_arg`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for function arguments denoted as `ref`. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** The `ref` declaration is silently ignored, so it adds no value to the code and may confuse others into thinking that the value is a reference.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `fn foo(ref x: u8) -> bool { .. }`
 
 # `type_complexity`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for types above a certain complexity threshold. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** Too complex types make the code less readable. Consider using a `typedef` to simplify them.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `type Foo = Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>>`
 
 # `unit_cmp`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for comparisons to unit. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** The comparison can only ever return true or false, and thus is just a clumsily written constant. Mostly this happens when someone accidentially adds semicolons at the end of the operands.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** `if { foo(); } == { bar(); } { baz(); }` is equal to `{ foo(); bar(); baz(); }`
 
 # `zero_width_space`
 
-**What it does:** This lint checks for TODO. It is `Warn` by default.
+**What it does:** This lint checks for the unicode zero-width space in the code. It is `Warn` by default.
 
-**Why is this bad?** TODO
+**Why is this bad?** Having an invisible character in the code makes for all sorts of April fools, but otherwise is very much frowned upon.
 
 **Known problems:** None
 
-**Example:** `TODO`
+**Example:** You don't see it, but there may be a zero-width space somewhere in this text.
