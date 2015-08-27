@@ -42,6 +42,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`shadow_reuse`](#shadow_reuse)
 [`shadow_same`](#shadow_same)
 [`shadow_unrelated`](#shadow_unrelated)
+[`should_implement_trait`](#should_implement_trait)
 [`single_match`](#single_match)
 [`str_to_string`](#str_to_string)
 [`string_add`](#string_add)
@@ -496,6 +497,22 @@ This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unr
 **Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
 
 **Example:** `let x = y; let x = z; // shadows the earlier binding`
+
+# `should_implement_trait`
+
+**What it does:** This lint checks for methods that should live in a trait implementation of a `std` trait (see [llogiq's blog post](http://llogiq.github.io/2015/07/30/traits.html) for further information) instead of an inherent implementation. It is `Warn` by default.
+
+**Why is this bad?** Implementing the traits improve ergonomics for users of the code, often with very little cost. Also people seeing a `mul(..)` method may expect `*` to work equally, so you should have good reason to disappoint them.
+
+**Known problems:** None
+
+**Example:** 
+```
+struct X;
+impl X {
+   fn add(&self, other: &X) -> X { .. }
+}
+```
 
 # `single_match`
 
