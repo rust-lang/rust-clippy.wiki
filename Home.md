@@ -424,7 +424,7 @@ for i in 0..vec.len() {
 
 **Known problems:** None
 
-**Example:** 
+**Examples:** 
 * `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 * `-1i32.abs()` equals -1, while `(-1i32).abs()` equals 1
 
