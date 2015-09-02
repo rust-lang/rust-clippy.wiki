@@ -601,7 +601,7 @@ x = x + ", World"
 
 **What it does:** This lint checks for types above a certain complexity threshold. It is `Warn` by default.
 
-**Why is this bad?** Too complex types make the code less readable. Consider using a `typedef` to simplify them.
+**Why is this bad?** Too complex types make the code less readable. Consider using a `type` def to simplify them.
 
 **Known problems:** None
 
