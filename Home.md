@@ -110,7 +110,7 @@ So the code is actively misleading, and the only reason someone would write this
 
 # `cast_possible_wrap`
 
-**What it does:** This lint checks for casts from an unsigned type to a signed type of the same size. Performing such a cast is a 'no-op' for the compiler, i.e nothing is changed at the bit level, and the binary representation of the value is reinterpreted. This can cause wrapping if the value is too big for the target signed type. However, the cast works as defined, so this lint is `Allow` by default.
+**What it does:** This lint checks for casts from an unsigned type to a signed type of the same size. Performing such a cast is a 'no-op' for the compiler, i.e. nothing is changed at the bit level, and the binary representation of the value is reinterpreted. This can cause wrapping if the value is too big for the target signed type. However, the cast works as defined, so this lint is `Allow` by default.
 
 **Why is this bad?** While such a cast is not bad in itself, the results can be surprising when this is not the intended behavior, as demonstrated by the example below.
 
@@ -154,7 +154,7 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 
 **What it does:** This lint checks for conversions to owned values just for the sake of a comparison. It is `Warn` by default.
 
-**Why is this bad?** The comparison can operate on a reference, so creating an owned value effectively throws it away directly afterwards, which is needlessly consuming cozde and heap space.
+**Why is this bad?** The comparison can operate on a reference, so creating an owned value effectively throws it away directly afterwards, which is needlessly consuming code and heap space.
 
 **Known problems:** None
 
@@ -192,9 +192,9 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 
 # `float_cmp`
 
-**What it does:** This lint checks for (in-)equality comparisons on floating-point values (apart from zero). It is `Warn` by default.
+**What it does:** This lint checks for (in-)equality comparisons on floating-point values (apart from zero), except in functions called `*eq*` (which probably implement equality for a type involving floats). It is `Warn` by default.
 
-**Why is this bad?** Floating point calculations are usually imprecise, as such asking if two values are *exactly* equal is usually asking for trouble. For a good guide on what to do, see [the floating point guide](http://www.floating-point-gui.de/errors/comparison).
+**Why is this bad?** Floating point calculations are usually imprecise, so asking if two values are *exactly* equal is asking for trouble. For a good guide on what to do, see [the floating point guide](http://www.floating-point-gui.de/errors/comparison).
 
 **Known problems:** None
 
@@ -247,7 +247,7 @@ fn not_quite_hot_code(..) { ... }
 
 **What it does:** This lint checks for loops on `x.next()`. It is `Warn` by default.
 
-**Why is this bad?** `next()` returns either `Some(value)` if there was a value, or `None` otherwise. The insiduous thing is that `Option<_>` implements `IntoIterator`, so that possibly one value will be iterated, leading to some hard to find bugs. No one will want to write such code [except to win an Underhanded Rust Contest](https://www.reddit.com/r/rust/comments/3hb0wm/underhanded_rust_contest/cu5yuhr).
+**Why is this bad?** `next()` returns either `Some(value)` if there was a value, or `None` otherwise. The insidious thing is that `Option<_>` implements `IntoIterator`, so that possibly one value will be iterated, leading to some hard to find bugs. No one will want to write such code [except to win an Underhanded Rust Contest](https://www.reddit.com/r/rust/comments/3hb0wm/underhanded_rust_contest/cu5yuhr).
 
 **Known problems:** None
 
@@ -292,7 +292,7 @@ impl X {
 
 **What it does:** This lint checks for binding a unit value. It is `Warn` by default.
 
-**Why is this bad?** A unit value cannot ever be used anywhere. So binding one is kind of pointless.
+**Why is this bad?** A unit value cannot usefully be used anywhere. So binding one is kind of pointless.
 
 **Known problems:** None
 
@@ -323,7 +323,7 @@ impl X {
 **Example:**
 
 ```
-match &x {
+match x {
     &A(ref y) => foo(y),
     &B => bar(),
     _ => frob(&x),
@@ -354,7 +354,7 @@ match &x {
 
 **What it does:** This lint checks for expressions of the form `if c { true } else { false }` (or vice versa) and suggest using the condition directly. It is `Warn` by default.
 
-**Why is this bad?** Such expressions in code usually show that the author has no idea about boolean logic.
+**Why is this bad?** Redundant code.
 
 **Known problems:** Maybe false positives: Sometimes, the two branches are painstakingly documented (which we of course do not detect), so they *may* have some value. Even then, the documentation can be rewritten to match the shorter code.
 
@@ -366,13 +366,13 @@ match &x {
 
 **Why is this bad?** The additional lifetimes make the code look more complicated, while there is nothing out of the ordinary going on. Removing them leads to more readable code.
 
-**Known problems:** None
+**Known problems:** Potential false negatives: we bail out if the function has a `where` clause where lifetimes are mentioned.
 
-**Example:** `fn in_and_out<'a>(x: &'a u8, _y: u8) -> &'a u8 { x }`
+**Example:** `fn in_and_out<'a>(x: &'a u8, y: u8) -> &'a u8 { x }`
 
 # `needless_range_loop`
 
-**What it does:** This lint checks for looping over the range of 0..len of some collection just to get the values by index. It is `Warn` by default.
+**What it does:** This lint checks for looping over the range of `0..len` of some collection just to get the values by index. It is `Warn` by default.
 
 **Why is this bad?** Just iterating the collection itself makes the intent more clear and is probably faster.
 
@@ -389,7 +389,7 @@ for i in 0..vec.len() {
 
 **What it does:** This lint checks for return statements at the end of a block. It is `Warn` by default.
 
-**Why is this bad?** Removing the `return` and semicolon will make the code look more rusty.
+**Why is this bad?** Removing the `return` and semicolon will make the code more rusty.
 
 **Known problems:** None
 
@@ -397,7 +397,7 @@ for i in 0..vec.len() {
 
 # `non_ascii_literal`
 
-**What it does:** This lint checks for non-ascii values in code. It is `Allow` by default.
+**What it does:** This lint checks for non-ascii characters in string literals. It is `Allow` by default.
 
 **Why is this bad?** Yeah, we know, the 90's called and wanted their charset back. Even so, there still are editors and other programs out there that don't work well with unicode. So if the code is meant to be used internationally, on multiple operating systems, or has other portability requirements, activating this lint could be useful.
 
@@ -409,7 +409,7 @@ for i in 0..vec.len() {
 
 **What it does:** This lint checks for `.unwrap()` calls on `Option`s. It is `Allow` by default.
 
-**Why is this bad?** Usually it is better to at least call `.except(_)` with a more helpful message. Still, for a lot of quick-and-dirty code, `unwrap` is a good choice, which is why this lint is `Allow` by default.
+**Why is this bad?** Usually it is better to handle the `None` case, or to at least call `.expect(_)` with a more helpful message. Still, for a lot of quick-and-dirty code, `unwrap` is a good choice, which is why this lint is `Allow` by default.
 
 **Known problems:** None
 
@@ -441,7 +441,7 @@ for i in 0..vec.len() {
 
 # `range_step_by_zero`
 
-**What it does:** This lint checks for iterating over ranges with a `.step_by(0)`. It is `Warn` by default.
+**What it does:** This lint checks for iterating over ranges with a `.step_by(0)`, which never terminates. It is `Warn` by default.
 
 **Why is this bad?** This very much looks like an oversight, since with `loop { .. }` there is an obvious better way to endlessly loop. 
 
@@ -457,21 +457,19 @@ for i in 0..vec.len() {
 
 **Known problems:** None
 
-**Example:** `xs.map(|x| foo(x)` where `foo(_)` is a plain function that takes the exact argument type of `x`.
+**Example:** `xs.map(|x| foo(x))` where `foo(_)` is a plain function that takes the exact argument type of `x`.
 
 # `result_unwrap_used`
 
 **What it does:** This lint checks for `.unwrap()` calls on `Result`s. It is `Allow` by default.
 
-**Why is this bad?** Not all `Error`s implement good messages on display. Therefore it may be beneficial to look at the places where they may get displayed. Activate this lint to do just that.
+**Why is this bad?** `result.unwrap()` will let the thread panic on `Err` values. Normally, you want to implement more sophisticated error handling, and propagate errors upwards with `try!`.
+
+Even if you want to panic on errors, not all `Error`s implement good messages on display. Therefore it may be beneficial to look at the places where they may get displayed. Activate this lint to do just that.
 
 **Known problems:** None
 
 **Example:** `x.unwrap()`
-
-# `shadow`
-
-This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unrelated` and allows to set the lint level for all three.
 
 # `shadow_reuse`
 
@@ -479,19 +477,19 @@ This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unr
 
 **Why is this bad?** Not too much, in fact it's a common pattern in Rust code. Still, some argue that name shadowing like this hurts readability, because a value may be bound to different things depending on position in the code.
 
-**Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
+**Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
-**Example:** `let x = x + 1`
+**Example:** `let x = x + 1;`
 
 # `shadow_same`
 
 **What it does:** This lint checks for bindings that shadow other bindings already in scope, while just changing reference level or mutability. It is `Allow` by default.
 
-**Why is this bad?** Not much, in fact it's a very common pattern in Rust code. Still, some may opt to avoid it in their code base, they can set this lint to `Warn` (or use the [`shadow`](#shadow) lint group). 
+**Why is this bad?** Not much, in fact it's a very common pattern in Rust code. Still, some may opt to avoid it in their code base, they can set this lint to `Warn`. 
 
-**Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
+**Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
-**Example:** `let x = &x`
+**Example:** `let x = &x;`
 
 # `shadow_unrelated`
 
@@ -499,7 +497,7 @@ This is a lint group that contains `shadow_reuse`, `shadow_same` and `shadow_unr
 
 **Why is this bad?** Name shadowing can hurt readability, especially in large code bases, because it is easy to lose track of the active binding at any place in the code. This can be alleviated by either giving more specific names to bindings ore introducing more scopes to contain the bindings.
 
-**Known problems:** This lint, as the others of its lint group, currently only catches very simple patterns.
+**Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
 **Example:** `let x = y; let x = z; // shadows the earlier binding`
 
@@ -547,11 +545,11 @@ match x {
 
 # `string_add`
 
-**What it does:** The `string_add` lint matches all instances of `x + _` where `x` is of type `String`, but only if [`string_add_assign`](#string_add_assign) does *not* match. 
+**What it does:** The `string_add` lint matches all instances of `x + _` where `x` is of type `String`, but only if [`string_add_assign`](#string_add_assign) does *not* match.  It is `Allow` by default.
 
 **Why is this bad?** It's not bad in and of itself. However, this particular `Add` implementation is asymmetric (the other operand need not be `String`, but `x` does), while addition as mathematically defined is symmetric, also the `String::push_str(_)` function is a perfectly good replacement. Therefore some dislike it and wish not to have it in their code.
 
-That said, some people think that String addition, having a long tradition in other languages is actually fine, which is why we decided to make this particular lint `allow` by default.
+That said, other people think that String addition, having a long tradition in other languages is actually fine, which is why we decided to make this particular lint `allow` by default.
 
 **Known problems:** None
 
@@ -574,14 +572,14 @@ x + ", World"
 
 ```
 let mut x = "Hello".to_owned();
-x = x + ", World"
+x = x + ", World";
 ```
 
 # `string_to_string`
 
 **What it does:** This lint checks for `.to_string()` method calls on values of type `String`. It is `Warn` by default.
 
-**Why is this bad?** As our string is already owned, this whole operation is basically a no-op.
+**Why is this bad?** As our string is already owned, this whole operation is basically a no-op, but still creates a clone of the string (which, if really wanted, should be done with `.clone()`).
 
 **Known problems:** None
 
@@ -591,7 +589,7 @@ x = x + ", World"
 
 **What it does:** This lint checks for function arguments denoted as `ref`. It is `Warn` by default.
 
-**Why is this bad?** The `ref` declaration is silently ignored, so it adds no value to the code and may confuse others into thinking that the value is a reference.
+**Why is this bad?** The `ref` declaration makes the function take an owned value, but turns the argument into a reference (which means that the value is destroyed when exiting the function). This adds not much value: either take a reference type, or take an owned value and create references in the body.
 
 **Known problems:** None
 
@@ -599,19 +597,19 @@ x = x + ", World"
 
 # `type_complexity`
 
-**What it does:** This lint checks for types above a certain complexity threshold. It is `Warn` by default.
+**What it does:** This lint checks for types used in structs, parameters and `let` declarations above a certain complexity threshold. It is `Warn` by default.
 
-**Why is this bad?** Too complex types make the code less readable. Consider using a `type` def to simplify them.
+**Why is this bad?** Too complex types make the code less readable. Consider using a `type` definition to simplify them.
 
 **Known problems:** None
 
-**Example:** `type Foo = Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>>`
+**Example:** `struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }`
 
 # `unit_cmp`
 
 **What it does:** This lint checks for comparisons to unit. It is `Warn` by default.
 
-**Why is this bad?** The comparison can only ever return true or false, and thus is just a clumsily written constant. Mostly this happens when someone accidentially adds semicolons at the end of the operands.
+**Why is this bad?** Unit is always equal to itself, and thus is just a clumsily written constant. Mostly this happens when someone accidentally adds semicolons at the end of the operands.
 
 **Known problems:** None
 
@@ -621,13 +619,13 @@ x = x + ", World"
 
 **What it does:** This lint checks for methods with certain name prefixes and `Warn`s (by default) if the prefix doesn't match how self is taken. The actual rules are:
 
-|Prefix |`self` taken|
-|-------|------------|
-|`as_`  |`&self`     |
-|`from_`| none       |
-|`into_`|`self`      |
-|`is_`  |`&self`     |
-|`to_`  |`&self`     |
+|Prefix |`self` taken       |
+|-------|-------------------|
+|`as_`  |`&self`            |
+|`from_`| none              |
+|`into_`|`self`             |
+|`is_`  |`&self` or none    |
+|`to_`  |`&self`            |
 
 **Why is this bad?** Consistency breeds readability. If you follow the conventions, your users won't be surprised that they e.g. need to supply a mutable reference to a `as_`.. function.
 
