@@ -51,6 +51,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`type_complexity`](#type_complexity)
 [`unit_cmp`](#unit_cmp)
+[`wrong_self_convention`](#wrong_self_convention)
 [`zero_width_space`](#zero_width_space)
 
 # `approx_constant`
@@ -615,6 +616,30 @@ x = x + ", World"
 **Known problems:** None
 
 **Example:** `if { foo(); } == { bar(); } { baz(); }` is equal to `{ foo(); bar(); baz(); }`
+
+# `wrong_self_convention`
+
+**What it does:** This lint checks for methods with certain name prefixes and `Warn`s (by default) if the prefix doesn't match how self is taken. The actual rules are:
+
+|Prefix |`self` taken|
+|-------|------------|
+|`as_`  |`&self`     |
+|`from_`| none       |
+|`into_`|`self`      |
+|`is_`  |`&self`     |
+|`to_`  |`&self`     |
+
+**Why is this bad?** Consistency breeds readability. If you follow the conventions, your users won't be surprised that they e.g. need to supply a mutable reference to a `as_`.. function.
+
+**Known problems:** Actually *renaming* the function may break clients if the function is part of the public interface. In that case, be mindful of the stability guarantees you've given your users.
+
+**Example**
+
+```
+impl X {
+    fn as_str(self) -> &str { .. }
+}
+```
 
 # `zero_width_space`
 
