@@ -37,6 +37,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`ptr_arg`](#ptr_arg)
 [`range_step_by_zero`](#range_step_by_zero)
 [`redundant_closure`](#redundant_closure)
+[`redundant_pattern`](#redundant_pattern)
 [`result_unwrap_used`](#result_unwrap_used)
 [`shadow`](#shadow)
 [`shadow_reuse`](#shadow_reuse)
@@ -459,6 +460,22 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `xs.map(|x| foo(x))` where `foo(_)` is a plain function that takes the exact argument type of `x`.
+
+# `redundant_pattern`
+
+**What it does:** This lint checks for patterns in the form `name @ _`.
+
+**Why is this bad?** It's almost always more readable to just use direct bindings.
+
+**Known problems:** None
+
+**Example**:
+```
+match v {
+    Some(x) => (),
+    y @ _   => (), // easier written as `y`,
+}
+```
 
 # `result_unwrap_used`
 
