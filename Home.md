@@ -50,6 +50,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`string_to_string`](#string_to_string)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`type_complexity`](#type_complexity)
+[`unicode_not_nfc`](#unicode_not_nfc)
 [`unit_cmp`](#unit_cmp)
 [`wrong_self_convention`](#wrong_self_convention)
 [`zero_width_space`](#zero_width_space)
@@ -604,6 +605,16 @@ x = x + ", World";
 **Known problems:** None
 
 **Example:** `struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }`
+
+# `unicode_not_nfc`
+
+**What it does:** This lint checks for string literals that contain unicode in a form that is not equal to its [NFC-recomposition](http://www.unicode.org/reports/tr15/#Norm_Forms). This lint is `Allow` by default.
+
+**Why is this bad?** If such a string is compared to another, the results may be surprising.
+
+**Known problems** None
+
+**Example:** You may not see it, but "à" and "à" aren't the same string. The former when escaped is actually "a\u{300}" while the latter is "\u{e0}".
 
 # `unit_cmp`
 
