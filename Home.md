@@ -630,13 +630,13 @@ x = x + ", World";
 
 **What it does:** This lint checks for methods with certain name prefixes and `Warn`s (by default) if the prefix doesn't match how self is taken. The actual rules are:
 
-|Prefix |`self` taken       |
-|-------|-------------------|
-|`as_`  |`&self`            |
-|`from_`| none              |
-|`into_`|`self`             |
-|`is_`  |`&self` or none    |
-|`to_`  |`&self`            |
+|Prefix |`self` taken        |
+|-------|--------------------|
+|`as_`  |`&self` or &mut self|
+|`from_`| none               |
+|`into_`|`self`              |
+|`is_`  |`&self` or none     |
+|`to_`  |`&self`             |
 
 **Why is this bad?** Consistency breeds readability. If you follow the conventions, your users won't be surprised that they e.g. need to supply a mutable reference to a `as_`.. function.
 
