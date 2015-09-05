@@ -52,6 +52,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`type_complexity`](#type_complexity)
 [`unicode_not_nfc`](#unicode_not_nfc)
+[`unused_collect`](#unused_collect)
 [`unit_cmp`](#unit_cmp)
 [`wrong_self_convention`](#wrong_self_convention)
 [`zero_width_space`](#zero_width_space)
@@ -642,6 +643,16 @@ x = x + ", World";
 **Known problems:** None
 
 **Example:** `if { foo(); } == { bar(); } { baz(); }` is equal to `{ foo(); bar(); baz(); }`
+
+# `unused_collect`
+
+**What it does:** This lint checks for using `collect()` on an iterator without using the result. It is `Warn` by default.
+
+**Why is this bad?** It is more idiomatic to use a `for` loop over the iterator instead.
+
+**Known problems:** None
+
+**Example:** `vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();`
 
 # `wrong_self_convention`
 
