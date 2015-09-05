@@ -25,6 +25,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`let_unit_value`](#let_unit_value)
 [`linked_list`](#linked_list)
 [`match_ref_pats`](#match_ref_pats)
+[`min_max`](#min_max)
 [`modulo_one`](#modulo_one)
 [`mut_mut`](#mut_mut)
 [`needless_bool`](#needless_bool)
@@ -332,6 +333,16 @@ match x {
     _ => frob(&x),
 }
 ```
+
+# `min_max`
+
+**What it does:** This lint checks for expressions where `std::cmp::min` and `max` are used to clamp values, but switched so that the result is constant.
+
+**Why is this bad?** This is in all probability not the intended outcome. At the least it hurts readability of the code.
+
+**Known problems:** None
+
+**Example:** `min(0, max(100, x))` will always be equal to `0`. Probably the author meant to clamp the value between 0 and 100, but has erroneously swapped `min` and `max`.
 
 # `modulo_one`
 
