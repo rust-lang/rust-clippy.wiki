@@ -58,6 +58,10 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`wrong_self_convention`](#wrong_self_convention)
 [`zero_width_space`](#zero_width_space)
 
+# A word of warning
+
+Clippy works as a *plugin* to the compiler, which means using an unstable internal API. We have gotten quite good at keeping pace with the API evolution, but the consequence is that clippy absolutely needs to be compiled with the version of `rustc` it will run on, otherwise you will get strange errors of missing symbols.
+
 # `approx_constant`
 
 **What it does:** This lint checks for floating point literals that approximate constants which are defined in [`std::f32::consts`](https://doc.rust-lang.org/stable/std/f32/consts/#constants) or [`std::f64::consts`](https://doc.rust-lang.org/stable/std/f64/consts/#constants), respectively, suggesting to use the predefined constant. This lint is `Warn` by default.
