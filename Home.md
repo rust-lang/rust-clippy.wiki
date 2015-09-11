@@ -23,7 +23,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`len_zero`](#len_zero)
 [`let_and_return`](#let_and_return)
 [`let_unit_value`](#let_unit_value)
-[`linked_list`](#linked_list)
+[`linkedlist`](#linkedlist)
 [`match_ref_pats`](#match_ref_pats)
 [`min_max`](#min_max)
 [`modulo_one`](#modulo_one)
@@ -306,7 +306,7 @@ impl X {
 
 **Example:** `let x = { 1; };`
 
-# `linked_list`
+# `linkedlist`
 
 **What it does:** This lint checks for usage of any `LinkedList`, suggesting to use a `Vec` or `RingBuf`.
 
