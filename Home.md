@@ -55,8 +55,8 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`type_complexity`](#type_complexity)
 [`unicode_not_nfc`](#unicode_not_nfc)
-[`unused_collect`](#unused_collect)
 [`unit_cmp`](#unit_cmp)
+[`unused_collect`](#unused_collect)
 [`wrong_self_convention`](#wrong_self_convention)
 [`zero_width_space`](#zero_width_space)
 
