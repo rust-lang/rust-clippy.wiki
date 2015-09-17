@@ -41,6 +41,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`redundant_closure`](#redundant_closure)
 [`redundant_pattern`](#redundant_pattern)
 [`result_unwrap_used`](#result_unwrap_used)
+[`reverse_range_loop`](#reverse_range_loop)
 [`shadow`](#shadow)
 [`shadow_reuse`](#shadow_reuse)
 [`shadow_same`](#shadow_same)
@@ -515,6 +516,16 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** None
 
 **Example:** `x.unwrap()`
+
+# `reverse_range_loop`
+
+**What it does:** This lint checks for loops over ranges `x..y` where both `x` and `y` are constant and `x` is greater or equal to `y`, unless the range is reversed or has a negative `.step_by(_)`.
+
+**Why is it bad?** Such loops will either be skipped or loop until wrap-around (in debug code, this may `panic!()`). Both options are probably not intended.
+
+**Known problems:** The lint cannot catch loops over dynamically defined ranges. Doing this would require simulating all possible inputs and code paths through the program, which would be complex and error-prone.
+
+**Examples**: `for x in 5..10-5 { .. }` (oops, stray `-`)
 
 # `shadow_reuse`
 
