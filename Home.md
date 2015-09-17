@@ -58,6 +58,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unit_cmp`](#unit_cmp)
 [`unused_collect`](#unused_collect)
 [`wrong_self_convention`](#wrong_self_convention)
+[`wrong_pub_self_convention`](#wrong_pub_self_convention)
 [`zero_width_space`](#zero_width_space)
 
 # A word of warning
@@ -705,13 +706,28 @@ x = x + ", World";
 
 **Why is this bad?** Consistency breeds readability. If you follow the conventions, your users won't be surprised that they e.g. need to supply a mutable reference to a `as_`.. function.
 
-**Known problems:** Actually *renaming* the function may break clients if the function is part of the public interface. In that case, be mindful of the stability guarantees you've given your users.
+**Known problems:** None
 
 **Example**
 
 ```
 impl X {
     fn as_str(self) -> &str { .. }
+}
+```
+
+# `wrong_pub_self_convention`
+
+**What it does:** This is the same as [`wrong_self_convention`](#wrong_self_convention), but for public items. This lint is `Allow` by default.
+
+**Why is this bad?** See [`wrong_self_convention`](#wrong_self_convention).
+
+**Known problems:** Actually *renaming* the function may break clients if the function is part of the public interface. In that case, be mindful of the stability guarantees you've given your users.
+
+**Example:**
+```
+impl X {
+    pub fn as_str(self) -> &str { .. }
 }
 ```
 
