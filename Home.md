@@ -13,6 +13,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
 [`eq_op`](#eq_op)
+[`explicit_counter_loop`](#explicit_counter_loop)
 [`explicit_iter_loop`](#explicit_iter_loop)
 [`float_cmp`](#float_cmp)
 [`identity_op`](#identity_op)
@@ -187,6 +188,16 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** False negatives: We had some false positives regarding calls (notably [racer](https://github.com/phildawes/racer) had one instance of `x.pop() && x.pop()`), so we removed matching any function or method calls. We may introduce a whitelist of known pure functions in the future.
 
 **Example:** `x + 1 == x + 1`
+
+# `explicit_counter_loop`
+
+**What it does:** This lint checks `for` loops over slices with an explicit counter and suggests the use of `.enumerate()`. It is `Warn` by default.
+
+**Why is it bad?** Not only is the version using `.enumerate()` more readable, the compiler is able to remove bounds checks which can lead to faster code in some instances.
+
+**Known problems:** None.
+
+**Example:** `for i in 0..v.len() { foo(v[i]); }` or `for i in 0..v.len() { bar(i, v[i]); }`
 
 # `explicit_iter_loop`
 
