@@ -644,9 +644,11 @@ x = x + ", World";
 
 # `toplevel_ref_arg`
 
-**What it does:** This lint checks for function arguments denoted as `ref`. It is `Warn` by default.
+**What it does:** This lint checks for function arguments and let bindings denoted as `ref`. It is `Warn` by default.
 
 **Why is this bad?** The `ref` declaration makes the function take an owned value, but turns the argument into a reference (which means that the value is destroyed when exiting the function). This adds not much value: either take a reference type, or take an owned value and create references in the body.
+
+For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type of `x` is more obvious with the former.
 
 **Known problems:** None
 
