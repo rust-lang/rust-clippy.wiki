@@ -12,6 +12,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cmp_nan`](#cmp_nan)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
+[`empty_loop`](#empty_loop)
 [`eq_op`](#eq_op)
 [`explicit_counter_loop`](#explicit_counter_loop)
 [`explicit_iter_loop`](#explicit_iter_loop)
@@ -180,6 +181,16 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** None
 
 **Example:** `if x { if y { .. } }`
+
+# `empty_loop`
+
+**What it does:** This lint checks for empty `loop` expressions. It is `Warn` by default.
+
+**Why is this bad?** Those busy loops burn CPU cycles without doing anything. Think of the environment and either block on something or at least make the thread sleep for some microseconds.
+
+**Known problems:** None
+
+**Example:** `loop {}`
 
 # `eq_op`
 
