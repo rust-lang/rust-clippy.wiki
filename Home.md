@@ -43,7 +43,6 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`redundant_pattern`](#redundant_pattern)
 [`result_unwrap_used`](#result_unwrap_used)
 [`reverse_range_loop`](#reverse_range_loop)
-[`shadow`](#shadow)
 [`shadow_reuse`](#shadow_reuse)
 [`shadow_same`](#shadow_same)
 [`shadow_unrelated`](#shadow_unrelated)
@@ -57,9 +56,12 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`type_complexity`](#type_complexity)
 [`unicode_not_nfc`](#unicode_not_nfc)
 [`unit_cmp`](#unit_cmp)
+[`unnecessary_mut_passed`](#unnecessary_mut_passed)
 [`unused_collect`](#unused_collect)
+[`while_let_loop`](#while_let_loop)
 [`wrong_self_convention`](#wrong_self_convention)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
+[`zero_divided_by_zero`](#zero_divided_by_zero)
 [`zero_width_space`](#zero_width_space)
 
 # A word of warning
@@ -695,6 +697,16 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 **Example:** `if { foo(); } == { bar(); } { baz(); }` is equal to `{ foo(); bar(); baz(); }`
 
+# `unnecessary_mut_passed`
+
+**What it does:** This lint detects giving a mutable reference to a function that only requires an immutable reference.
+
+**Why is this bad?** The immutable reference rules out all other references to the value. Also the code misleads about the intent of the call site.
+
+**Known problems:** None
+
+**Example** `my_vec.push(&mut value)`
+
 # `unused_collect`
 
 **What it does:** This lint checks for using `collect()` on an iterator without using the result. It is `Warn` by default.
@@ -704,6 +716,30 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();`
+
+# `while_let_loop`
+
+**What it does:** This lint detects `loop + match` combinations that are easier written as a `while let` loop.
+
+**Why is this bad?** The `while let` loop is usually shorter and more readable
+
+**Known problems:** Sometimes the wrong binding is displayed (#383)
+
+**Example:**
+
+```
+loop {
+    let x = match y {
+        Some(x) => x,
+        None => break,
+    }
+    // .. do something with x
+}
+// is easier written as
+while let Some(x) = y {
+    // .. do something with x
+}
+```
 
 # `wrong_self_convention`
 
@@ -743,6 +779,16 @@ impl X {
     pub fn as_str(self) -> &str { .. }
 }
 ```
+
+# `zero_divided_by_zero`
+
+**What it does:** This lint checks for `0.0 / 0.0`
+
+**Why is this bad?** It's less readable than `std::f32::NAN` or `std::f64::NAN`
+
+**Known problems:** None
+
+**Example** `0.0f32 / 0.0`
 
 # `zero_width_space`
 
