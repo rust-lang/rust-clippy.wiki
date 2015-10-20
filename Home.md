@@ -26,6 +26,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`let_and_return`](#let_and_return)
 [`let_unit_value`](#let_unit_value)
 [`linkedlist`](#linkedlist)
+[`match_bool`](#match_bool)
 [`match_ref_pats`](#match_ref_pats)
 [`min_max`](#min_max)
 [`modulo_one`](#modulo_one)
@@ -345,6 +346,24 @@ impl X {
 **Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:** `let x = LinkedList::new();`
+
+# `match_bool`
+
+**What it does:** This lint checks for matches where match expression is a `bool`. It suggests to replace the expression with an `if...else` block. It is `Warn` by default.
+
+**Why is this bad?** It makes the code less readable.
+
+**Known problems:** None
+
+**Example:**
+
+```
+let condition: bool = true;
+match condition {
+    true => foo(),
+    false => bar(),
+}
+```
 
 # `match_ref_pats`
 
