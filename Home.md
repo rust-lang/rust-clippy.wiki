@@ -682,7 +682,7 @@ x = x + ", World";
 
 For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type of `x` is more obvious with the former.
 
-**Known problems:** None
+**Known problems:** If the argument is dereferenced within the function, removing the `ref` will lead to errors. This can be fixed by removing the dereferences, e.g. changing `*x` to `x` within the function.
 
 **Example:** `fn foo(ref x: u8) -> bool { .. }`
 
