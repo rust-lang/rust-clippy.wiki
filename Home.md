@@ -36,6 +36,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`needless_range_loop`](#needless_range_loop)
 [`needless_return`](#needless_return)
 [`non_ascii_literal`](#non_ascii_literal)
+[`nonsensical_open_option`](#nonsensical_open_option)
 [`option_unwrap_used`](#option_unwrap_used)
 [`precedence`](#precedence)
 [`ptr_arg`](#ptr_arg)
@@ -467,6 +468,16 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `let x = "Hä?"`
+
+# `nonsensical_open_option`
+
+**What it does:** This lint checks for duplicate open options as well as combinations that make no sense. It is `Warn` by default.
+
+**Why is this bad?** In the best case, the code will be harder to read than necessary. I don't know the worst case.
+
+**Known problems:** None
+
+**Example:** `OpenOptions::new().read(true).truncate(true)`
 
 # `option_unwrap_used`
 
