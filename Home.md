@@ -41,6 +41,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`precedence`](#precedence)
 [`ptr_arg`](#ptr_arg)
 [`range_step_by_zero`](#range_step_by_zero)
+[`range_zip_with_len`](#range_zip_with_len)
 [`redundant_closure`](#redundant_closure)
 [`redundant_pattern`](#redundant_pattern)
 [`result_unwrap_used`](#result_unwrap_used)
@@ -522,6 +523,16 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `for x in (5..5).step_by(0) { .. }`
+
+# `range_zip_with_len`
+
+**What it does:** This lint checks for zipping a collection with the range of `0.._.len()`. It is `Warn` by default.
+
+**Why is this bad?** The code is better expressed with `.enumerate()`.
+
+**Known problems:** None
+
+**Example:** `x.iter().zip(0..x.len())`
 
 # `redundant_closure`
 
