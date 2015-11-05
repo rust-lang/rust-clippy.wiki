@@ -26,6 +26,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`let_and_return`](#let_and_return)
 [`let_unit_value`](#let_unit_value)
 [`linkedlist`](#linkedlist)
+[`map_clone`](#map_clone)
 [`match_bool`](#match_bool)
 [`match_ref_pats`](#match_ref_pats)
 [`min_max`](#min_max)
@@ -348,6 +349,16 @@ impl X {
 **Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:** `let x = LinkedList::new();`
+
+# `map_clone`
+
+**What it does:** This lint checks for mapping clone() over an iterator. It is `Warn` by default and suggests to use `.cloned()` instead.
+
+**Why is this bad?** It makes the code less readable.
+
+**Known problems:** False negative: The lint currently misses mapping `Clone::clone` directly. Issue #436 is tracking this.
+
+**Example:** `x.map(|e| e.clone());`
 
 # `match_bool`
 
