@@ -5,6 +5,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`approx_constant`](#approx_constant)
 [`bad_bit_mask`](#bad_bit_mask)
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
+[`block_in_if_condition_stmt`](#block_in_if_condition_stmt)
 [`box_vec`](#box_vec)
 [`cast_possible_truncation`](#cast_possible_truncation)
 [`cast_possible_wrap`](#cast_possible_wrap)
@@ -116,6 +117,16 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `if { true } ..`
+
+# `block_in_if_condition_stmt`
+
+**What it does:** This lint checks for `if` conditions that use blocks containing statements, or conditions that use closures with blocks.
+
+**Why is this bad?** Using blocks in the condition makes it hard to read.
+
+**Known problems:** None
+
+**Example:** `if { let x = somefunc(); x } ..` or `if somefunc(|x| { x == 47 }) ..`
 
 # `box_vec`
 
