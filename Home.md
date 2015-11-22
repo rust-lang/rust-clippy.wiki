@@ -4,6 +4,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 [`approx_constant`](#approx_constant)
 [`bad_bit_mask`](#bad_bit_mask)
+[`block_in_if_condition_expr`](#block_in_if_condition_expr)
 [`box_vec`](#box_vec)
 [`cast_possible_truncation`](#cast_possible_truncation)
 [`cast_possible_wrap`](#cast_possible_wrap)
@@ -105,6 +106,16 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `x & 1 == 2` (also see table above)
+
+# `block_in_if_condition_expr`
+
+**What it does:** This lint checks for `if` conditions that use blocks to contain an expression.
+
+**Why is this bad?** It isn't really rust style, same as using parentheses to contain expressions.
+
+**Known problems:** None
+
+**Example:** `if { true } ..`
 
 # `box_vec`
 
