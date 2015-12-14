@@ -245,6 +245,13 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 
 # `cyclomatic_complexity`
 
+**What it does:** It `Warn`s on methods with high cyclomatic complexity
+
+**Why is this bad?** Methods of high cyclomatic complexity tend to be badly readable. Also LLVM will usually optimize small methods better.
+
+**Known problems:** Sometimes it's hard to find a way to reduce the complexity
+
+**Example:** No. You'll see it when you get the warning.
 
 # `empty_loop`
 
@@ -551,9 +558,23 @@ for i in 0..vec.len() {
 
 # `needless_update`
 
+**What it does:** This lint `Warn`s on needlessly including a base struct on update when all fields are changed anyway.
+
+**Why is this bad?** This will cost resources (because the base has to be somewhere), and make the code less readable.
+
+**Known problems:** None.
+
+**Example:** `Point { x: 1, y: 0, ..zero_point }``
 
 # `no_effect`
 
+**What it does:** This lint `Warn`s on statements which have no effect.
+
+**Why is this bad?** Similar to dead code, these statements are actually executed. However, as they have no effect, all they do is make the code less readable.
+
+**Known problems:** None.
+
+**Example:** `0;`
 
 # `non_ascii_literal`
 
@@ -577,12 +598,33 @@ for i in 0..vec.len() {
 
 # `ok_expect`
 
+**What it does:** This lint `Warn`s on using `ok().expect(..)`.
+
+**Why is this bad?** Because you usually call `expect()` on the `Result` directly to get a good error message.
+
+**Known problems:** None.
+
+**Example:** `x.ok().expect("why did I do this again?")`
 
 # `option_map_unwrap_or`
 
+**What it does:** This lint `Warn`s on `_.map(_).unwrap_or(_)`.
+
+**Why is this bad?** Readability, this can be written more concisely as `_.map_or(_, _)`.
+
+**Known problems:** None.
+
+**Example:** `x.map(|a| a + 1).unwrap_or(0)`
 
 # `option_map_unwrap_or_else`
 
+**What it does:** This lint `Warn`s on `_.map(_).unwrap_or_else(_)`.
+
+**Why is this bad?** Readability, this can be written more concisely as `_.map_or_else(_, _)`.
+
+**Known problems:** None.
+
+**Example:** `x.map(|a| a + 1).unwrap_or_else(some_function)`
 
 # `option_unwrap_used`
 
@@ -802,6 +844,13 @@ x = x + ", World";
 
 # `temporary_assignment`
 
+**What it does:** This lint `Warn`s on creating a struct or tuple just to assign a value in it.
+
+**Why is this bad?** Readability. If the struct is only created to be updated, why not write the struct you want in the first place?
+
+**Known problems:** None.
+
+**Example:** `(0, 0).0 = 1`
 
 # `toplevel_ref_arg`
 
@@ -857,12 +906,33 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 # `unneeded_field_pattern`
 
+**What it does:** This lint `Warn`s on struct field patterns bound to wildcards.
+
+**Why is this bad?** Using `..` instead is shorter and leaves the focus on the fields that are actually bound.
+
+**Known problems:** None.
+
+**Example:** `let { a: _, b: ref b, c: _ } = ..`
 
 # `unstable_as_mut_slice`
 
+**What it does:** This lint `Warn`s on use of the `as_mut_slice(..)` function, which is unstable.
+
+**Why is this bad?** Using this function doesn't make your code better, but it will preclude it from building with stable Rust.
+
+**Known problems:** None.
+
+**Example:** `x.as_mut_slice(..)`
 
 # `unstable_as_slice`
 
+**What it does:** This lint `Warn`s on use of the `as_slice(..)` function, which is unstable.
+
+**Why is this bad?** Using this function doesn't make your code better, but it will preclude it from building with stable Rust.
+
+**Known problems:** None.
+
+**Example:** `x.as_slice(..)`
 
 # `unused_collect`
 
@@ -876,6 +946,13 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 # `unused_lifetimes`
 
+**What it does:** This lint checks for lifetimes in generics that are never used anywhere else. It is `Warn` by default.
+
+**Why is this bad?** The additional lifetimes make the code look more complicated, while there is nothing out of the ordinary going on. Removing them leads to more readable code.
+
+**Known problems:** None
+
+**Example:** `fn unused_lifetime<'a>(x: u8) { .. }`
 
 # `useless_transmute`
 
@@ -913,6 +990,13 @@ while let Some(x) = y {
 
 # `while_let_on_iterator`
 
+**What it does:** This lint checks for `while let` expressions on iterators. It is `Warn` by default.
+
+**Why is this bad?** Readability. A simple `for` loop is shorter and conveys the intent better.
+
+**Known problems:** None
+
+**Example:** `while let Some(val) = iter() { .. }`
 
 # `wrong_pub_self_convention`
 
