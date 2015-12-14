@@ -169,6 +169,7 @@ fn main() {
     foo(*x);
     println!("{}", *x);
 }
+```
 
 # `cast_possible_truncation`
 
