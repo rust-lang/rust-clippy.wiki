@@ -7,6 +7,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
 [`block_in_if_condition_stmt`](#block_in_if_condition_stmt)
 [`box_vec`](#box_vec)
+[`boxed_local`](#boxed_local)
 [`cast_possible_truncation`](#cast_possible_truncation)
 [`cast_possible_wrap`](#cast_possible_wrap)
 [`cast_precision_loss`](#cast_precision_loss)
@@ -14,6 +15,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cmp_nan`](#cmp_nan)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
+[`cyclomatic_complexity`](#cyclomatic_complexity)
 [`empty_loop`](#empty_loop)
 [`eq_op`](#eq_op)
 [`explicit_counter_loop`](#explicit_counter_loop)
@@ -34,12 +36,19 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`min_max`](#min_max)
 [`modulo_one`](#modulo_one)
 [`mut_mut`](#mut_mut)
+[`mutex_atomic`](#mutex_atomic)
+[`mutex_integer`](#mutex_integer)
 [`needless_bool`](#needless_bool)
 [`needless_lifetimes`](#needless_lifetimes)
 [`needless_range_loop`](#needless_range_loop)
 [`needless_return`](#needless_return)
+[`needless_update`](#needless_update)
+[`no_effect`](#no_effect)
 [`non_ascii_literal`](#non_ascii_literal)
 [`nonsensical_open_options`](#nonsensical_open_options)
+[`ok_expect`](#ok_expect)
+[`option_map_unwrap_or`](#option_map_unwrap_or)
+[`option_map_unwrap_or_else`](#option_map_unwrap_or_else)
 [`option_unwrap_used`](#option_unwrap_used)
 [`precedence`](#precedence)
 [`ptr_arg`](#ptr_arg)
@@ -58,22 +67,28 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`string_add`](#string_add)
 [`string_add_assign`](#string_add_assign)
 [`string_to_string`](#string_to_string)
+[`temporary_assignment`](#temporary_assignment)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`type_complexity`](#type_complexity)
 [`unicode_not_nfc`](#unicode_not_nfc)
 [`unit_cmp`](#unit_cmp)
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
+[`unneeded_field_pattern`](#unneeded_field_pattern)
+[`unstable_as_mut_slice`](#unstable_as_mut_slice)
+[`unstable_as_slice`](#unstable_as_slice)
 [`unused_collect`](#unused_collect)
+[`unused_lifetimes`](#unused_lifetimes)
+[`useless_transmute`](#useless_transmute)
 [`while_let_loop`](#while_let_loop)
-[`wrong_self_convention`](#wrong_self_convention)
+[`while_let_on_iterator`](#while_let_on_iterator)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
+[`wrong_self_convention`](#wrong_self_convention)
 [`zero_divided_by_zero`](#zero_divided_by_zero)
 [`zero_width_space`](#zero_width_space)
 
 # A word of warning
 
 Clippy works as a *plugin* to the compiler, which means using an unstable internal API. We have gotten quite good at keeping pace with the API evolution, but the consequence is that clippy absolutely needs to be compiled with the version of `rustc` it will run on, otherwise you will get strange errors of missing symbols.
-
 # `approx_constant`
 
 **What it does:** This lint checks for floating point literals that approximate constants which are defined in [`std::f32::consts`](https://doc.rust-lang.org/stable/std/f32/consts/#constants) or [`std::f64::consts`](https://doc.rust-lang.org/stable/std/f64/consts/#constants), respectively, suggesting to use the predefined constant. This lint is `Warn` by default.
@@ -100,7 +115,7 @@ is one of {`&`, '|'} and `<cmp_op>` is one of {`!=`, `>=`, `>`, `!=`, `>=`, `>`}
 |`<`  or `>=`| `|`  |`x | 1 < 1` |`false`  |`m >= c`              |
 |`<=` or `>` | `|`  |`x | 1 > 0` |`true`   |`m > c`               |
 
-**Why is this bad?** If the bits that the comparison cares about are always set to zero or one by the bit mask, the comparison is constant `true` or `false` (depending on mask, compared value, and operators). 
+**Why is this bad?** If the bits that the comparison cares about are always set to zero or one by the bit mask, the comparison is constant `true` or `false` (depending on mask, compared value, and operators).
 
 So the code is actively misleading, and the only reason someone would write this intentionally is to win an underhanded Rust contest or create a test-case for this lint.
 
@@ -137,6 +152,23 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `struct X { values: Box<Vec<Foo>> }`
+
+# `boxed_local`
+
+**What it does:** This lint checks for usage of `Box<T>` where an unboxed `T` would work fine
+
+**Why is this bad?** This is an unnecessary allocation, and bad for performance
+
+It is only necessary to allocate if you wish to move the box into something.
+
+**Example:**
+
+```rust
+fn main() {
+    let x = Box::new(1);
+    foo(*x);
+    println!("{}", *x);
+}
 
 # `cast_possible_truncation`
 
@@ -209,6 +241,9 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** None
 
 **Example:** `if x { if y { .. } }`
+
+# `cyclomatic_complexity`
+
 
 # `empty_loop`
 
@@ -283,7 +318,7 @@ This lint is `Warn` by default.
 
 **Why is this bad?** Not equally evil as [`bad_bit_mask`](#bad_bit_mask), but still a bit misleading, because the bit mask is ineffective.
 
-**Known problems:** False negatives: This lint will only match instances where we have figured out the math (which is for a power-of-two compared value). This means things like `x | 1 >= 7` (which would be better written as `x >= 6`) will not be reported (but bit masks like this are fairly uncommon). 
+**Known problems:** False negatives: This lint will only match instances where we have figured out the math (which is for a power-of-two compared value). This means things like `x | 1 >= 7` (which would be better written as `x >= 6`) will not be reported (but bit masks like this are fairly uncommon).
 
 **Example:** `x | 1 > 3` (also see table above)
 
@@ -323,8 +358,8 @@ fn not_quite_hot_code(..) { ... }
 
 **Example:**
 ```
-impl X { 
-    fn len(&self) -> usize { .. } 
+impl X {
+    fn len(&self) -> usize { .. }
 }
 ```
 
@@ -360,7 +395,7 @@ impl X {
 
 # `linkedlist`
 
-**What it does:** This lint checks for usage of any `LinkedList`, suggesting to use a `Vec` or `RingBuf`.
+**What it does:** This lint checks for usage of any `LinkedList`, suggesting to use a `Vec` or a `VecDeque` (formerly called `RingBuf`).
 
 **Why is this bad?** Gankro says:
 
@@ -448,6 +483,26 @@ match x {
 
 **Example:** `let x = &mut &mut y;`
 
+# `mutex_atomic`
+
+**What it does:** It `Warn`s on usages of `Mutex<X>` where an atomic will do
+
+**Why is this bad?** Using a Mutex just to make access to a plain bool or reference sequential is shooting flies with cannons. `std::atomic::AtomicBool` and `std::atomic::AtomicPtr` are leaner and faster.
+
+**Known problems:** This lint cannot detect if the Mutex is actually used for waiting before a critical section.
+
+**Example:** `let x = Mutex::new(&y);`
+
+# `mutex_integer`
+
+**What it does:** It `Warn`s on usages of `Mutex<X>` where `X` is an integral type.
+
+**Why is this bad?** Using a Mutex just to make access to a plain integer sequential is shooting flies with cannons. `std::atomic::usize` is leaner and faster.
+
+**Known problems:** This lint cannot detect if the Mutex is actually used for waiting before a critical section.
+
+**Example:** `let x = Mutex::new(0usize);`
+
 # `needless_bool`
 
 **What it does:** This lint checks for expressions of the form `if c { true } else { false }` (or vice versa) and suggest using the condition directly. It is `Warn` by default.
@@ -493,6 +548,12 @@ for i in 0..vec.len() {
 
 **Example:** `fn foo(x: usize) { return x; }`
 
+# `needless_update`
+
+
+# `no_effect`
+
+
 # `non_ascii_literal`
 
 **What it does:** This lint checks for non-ascii characters in string literals. It is `Allow` by default.
@@ -512,6 +573,15 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `OpenOptions::new().read(true).truncate(true)`
+
+# `ok_expect`
+
+
+# `option_map_unwrap_or`
+
+
+# `option_map_unwrap_or_else`
+
 
 # `option_unwrap_used`
 
@@ -533,7 +603,7 @@ for i in 0..vec.len() {
 
 **Known problems:** None
 
-**Examples:** 
+**Examples:**
 * `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 * `-1i32.abs()` equals -1, while `(-1i32).abs()` equals 1
 
@@ -551,7 +621,7 @@ for i in 0..vec.len() {
 
 **What it does:** This lint checks for iterating over ranges with a `.step_by(0)`, which never terminates. It is `Warn` by default.
 
-**Why is this bad?** This very much looks like an oversight, since with `loop { .. }` there is an obvious better way to endlessly loop. 
+**Why is this bad?** This very much looks like an oversight, since with `loop { .. }` there is an obvious better way to endlessly loop.
 
 **Known problems:** None
 
@@ -629,7 +699,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 
 **What it does:** This lint checks for bindings that shadow other bindings already in scope, while just changing reference level or mutability. It is `Allow` by default.
 
-**Why is this bad?** Not much, in fact it's a very common pattern in Rust code. Still, some may opt to avoid it in their code base, they can set this lint to `Warn`. 
+**Why is this bad?** Not much, in fact it's a very common pattern in Rust code. Still, some may opt to avoid it in their code base, they can set this lint to `Warn`.
 
 **Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
@@ -653,7 +723,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 
 **Known problems:** None
 
-**Example:** 
+**Example:**
 ```
 struct X;
 impl X {
@@ -669,7 +739,7 @@ impl X {
 
 **Known problems:** None
 
-**Example:** 
+**Example:**
 ```
 match x {
     Some(ref foo) -> bar(foo),
@@ -729,6 +799,9 @@ x = x + ", World";
 
 **Example:** `s.to_string()` where `s: String`
 
+# `temporary_assignment`
+
+
 # `toplevel_ref_arg`
 
 **What it does:** This lint checks for function arguments and let bindings denoted as `ref`. It is `Warn` by default.
@@ -781,6 +854,15 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 **Example** `my_vec.push(&mut value)`
 
+# `unneeded_field_pattern`
+
+
+# `unstable_as_mut_slice`
+
+
+# `unstable_as_slice`
+
+
 # `unused_collect`
 
 **What it does:** This lint checks for using `collect()` on an iterator without using the result. It is `Warn` by default.
@@ -790,6 +872,19 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();`
+
+# `unused_lifetimes`
+
+
+# `useless_transmute`
+
+**What it does:** This lint checks for transmutes to the original type of the object. It is `Warn` by default.
+
+**Why is this bad?** Readability. The code tricks people into thinking that the original value was of some other type.
+
+**Known problems:** None.
+
+**Example:** `core::intrinsics::transmute(t)` where the result type is the same as `t`'s.
 
 # `while_let_loop`
 
@@ -815,6 +910,24 @@ while let Some(x) = y {
 }
 ```
 
+# `while_let_on_iterator`
+
+
+# `wrong_pub_self_convention`
+
+**What it does:** This is the same as [`wrong_self_convention`](#wrong_self_convention), but for public items. This lint is `Allow` by default.
+
+**Why is this bad?** See [`wrong_self_convention`](#wrong_self_convention).
+
+**Known problems:** Actually *renaming* the function may break clients if the function is part of the public interface. In that case, be mindful of the stability guarantees you've given your users.
+
+**Example:**
+```
+impl X {
+    pub fn as_str(self) -> &str { .. }
+}
+```
+
 # `wrong_self_convention`
 
 **What it does:** This lint checks for methods with certain name prefixes and `Warn`s (by default) if the prefix doesn't match how self is taken. The actual rules are:
@@ -836,21 +949,6 @@ while let Some(x) = y {
 ```
 impl X {
     fn as_str(self) -> &str { .. }
-}
-```
-
-# `wrong_pub_self_convention`
-
-**What it does:** This is the same as [`wrong_self_convention`](#wrong_self_convention), but for public items. This lint is `Allow` by default.
-
-**Why is this bad?** See [`wrong_self_convention`](#wrong_self_convention).
-
-**Known problems:** Actually *renaming* the function may break clients if the function is part of the public interface. In that case, be mindful of the stability guarantees you've given your users.
-
-**Example:**
-```
-impl X {
-    pub fn as_str(self) -> &str { .. }
 }
 ```
 
