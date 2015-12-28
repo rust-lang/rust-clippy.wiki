@@ -912,7 +912,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 **Known problems:** None.
 
-**Example:** `let { a: _, b: ref b, c: _ } = ..`
+**Example:** `let { a: _, b: ref b, c: _ } = .....`
 
 # `unstable_as_mut_slice`
 
