@@ -421,7 +421,7 @@ impl X {
 
 **Why is this bad?** It makes the code less readable.
 
-**Known problems:** False negative: The lint currently misses mapping `Clone::clone` directly. Issue #436 is tracking this.
+**Known problems:** None.
 
 **Example:** `x.map(|e| e.clone());`
 
