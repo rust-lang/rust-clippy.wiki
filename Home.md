@@ -12,21 +12,27 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_possible_wrap`](#cast_possible_wrap)
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
+[`char_lit_as_u`](#char_lit_as_u)
+[`chars_next_cmp`](#chars_next_cmp)
 [`cmp_nan`](#cmp_nan)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
 [`cyclomatic_complexity`](#cyclomatic_complexity)
 [`deprecated_semver`](#deprecated_semver)
+[`derive_hash_not_eq`](#derive_hash_not_eq)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
 [`eq_op`](#eq_op)
+[`expl_impl_clone_on_copy`](#expl_impl_clone_on_copy)
 [`explicit_counter_loop`](#explicit_counter_loop)
 [`explicit_iter_loop`](#explicit_iter_loop)
+[`extend_from_slice`](#extend_from_slice)
 [`filter_next`](#filter_next)
 [`float_cmp`](#float_cmp)
 [`identity_op`](#identity_op)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
+[`items_after_statements`](#items_after_statements)
 [`iter_next_loop`](#iter_next_loop)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
@@ -75,6 +81,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`str_to_string`](#str_to_string)
 [`string_add`](#string_add)
 [`string_add_assign`](#string_add_assign)
+[`string_lit_as_bytes`](#string_lit_as_bytes)
 [`string_to_string`](#string_to_string)
 [`temporary_assignment`](#temporary_assignment)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
@@ -223,6 +230,27 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 
 **Example:** `let y : i8 = -1; y as u64` will return 18446744073709551615
 
+# `char_lit_as_u`
+
+**What it does:** This lint points out expressions where a character literal is casted to u8 and suggests using a byte literal instead.
+
+**Why is this bad?** In general, casting values to smaller types is error-prone and should be avoided where possible. In the particular case of converting a character literal to u8, it is easy to avoid by just using a byte literal instead. As an added bonus, `b'a'` is even slightly shorter than `'a' as u8`.
+
+**Known problems:** None
+
+**Example:** `'x' as u8`
+
+# `chars_next_cmp`
+
+**What it does:** This lint `Warn`s on using `.chars().next()` on a `str` to check if it
+starts with a given char.
+
+**Why is this bad?** Readability, this can be written more concisely as `_.starts_with(_)`.
+
+**Known problems:** None.
+
+**Example:** `name.chars().next() == Some('_')`
+
 # `cmp_nan`
 
 **What it does:** This lint checks for comparisons to NAN. It is `Deny` by default.
@@ -277,6 +305,30 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 fn something_else(..) { ... }
 ```
 
+# `derive_hash_not_eq`
+
+**What it does:** This lint warns about deriving `Hash` but implementing `PartialEq`
+explicitly.
+
+**Why is this bad?** The implementation of these traits must agree (for example for use with
+`HashMap`) so it’s probably a bad idea to use a default-generated `Hash` implementation  with
+an explicitely defined `PartialEq`. In particular, the following must hold for any type:
+
+```rust
+k1 == k2 -> hash(k1) == hash(k2)
+```
+
+**Known problems:** None.
+
+**Example:**
+```rust
+#[derive(Hash)]
+struct Foo;
+
+impl PartialEq for Foo {
+    ..
+}
+
 # `duplicate_underscore_argument`
 
 **What it does:** This lint `Warn`s on function arguments having the similar names differing by an underscore
@@ -307,6 +359,26 @@ fn something_else(..) { ... }
 
 **Example:** `x + 1 == x + 1`
 
+# `expl_impl_clone_on_copy`
+
+**What it does:** This lint warns about explicit `Clone` implementation for `Copy` types.
+
+**Why is this bad?** To avoid surprising behaviour, these traits should agree and the behaviour
+of `Copy` cannot be overridden. In almost all situations a `Copy` type should have a `Clone`
+implementation that does nothing more than copy the object, which is what
+`#[derive(Copy, Clone)]` gets you.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+#[derive(Copy)]
+struct Foo;
+
+impl Clone for Foo {
+    ..
+}
+
 # `explicit_counter_loop`
 
 **What it does:** This lint checks `for` loops over slices with an explicit counter and suggests the use of `.enumerate()`. It is `Warn` by default.
@@ -326,6 +398,16 @@ fn something_else(..) { ... }
 **Known problems:** False negatives. We currently only warn on some known types.
 
 **Example:** `for x in y.iter() { .. }` (where y is a `Vec` or slice)
+
+# `extend_from_slice`
+
+**What it does:** This lint `Warn`s on using `.extend(s)` on a `vec` to extend the vec by a slice.
+
+**Why is this bad?** Since Rust 1.6, the `extend_from_slice(_)` method is stable and at least for now faster.
+
+**Known problems:** None.
+
+**Example:** `my_vec.extend(&xs)`
 
 # `filter_next`
 
@@ -389,6 +471,27 @@ As a rule of thumb, before slapping `#[inline(always)]` on a function, measure i
 #[inline(always)]
 fn not_quite_hot_code(..) { ... }
 ```
+
+# `items_after_statements`
+
+**What it does:** It `Warn`s on blocks where there are items that are declared in the middle of or after the statements
+
+**Why is this bad?** Items live for the entire scope they are declared in. But statements are processed in order. This might cause confusion as it's hard to figure out which item is meant in a statement.
+
+**Known problems:** None
+
+**Example:**
+```rust
+fn foo() {
+    println!("cake");
+}
+fn main() {
+    foo(); // prints "foo"
+    fn foo() {
+        println!("foo");
+    }
+    foo(); // prints "foo"
+}
 
 # `iter_next_loop`
 
@@ -976,6 +1079,19 @@ x + ", World"
 ```
 let mut x = "Hello".to_owned();
 x = x + ", World";
+```
+
+# `string_lit_as_bytes`
+
+**What it does:** This lint matches the `as_bytes` method called on string
+literals that contain only ascii characters. It is `Warn` by default.
+
+**Why is this bad?** Byte string literals (e.g. `b"foo"`) can be used instead. They are shorter but less discoverable than `as_bytes()`.
+
+**Example:**
+
+```
+let bs = "a byte string".as_bytes();
 ```
 
 # `string_to_string`
