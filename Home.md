@@ -379,6 +379,7 @@ struct Foo;
 impl Clone for Foo {
     ..
 }
+```
 
 # `explicit_counter_loop`
 
@@ -493,6 +494,7 @@ fn main() {
     }
     foo(); // prints "foo"
 }
+```
 
 # `iter_next_loop`
 
