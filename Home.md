@@ -328,6 +328,7 @@ struct Foo;
 impl PartialEq for Foo {
     ..
 }
+```
 
 # `duplicate_underscore_argument`
 
@@ -1144,7 +1145,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 **Known problems** None
 
-**Example:** You may not see it, but "à" and "à" aren't the same string. The former when escaped is actually "a\u{300}" while the latter is "\u{e0}".
+**Example:** You may not see it, but "à" and "à" aren't the same string. The former when escaped is actually "a\u{300}" while the latter is "\u{e0}".
 
 # `unit_cmp`
 
