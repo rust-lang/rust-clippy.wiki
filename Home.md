@@ -65,6 +65,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`out_of_bounds_indexing`](#out_of_bounds_indexing)
 [`panic_params`](#panic_params)
 [`precedence`](#precedence)
+[`print_stdout`](#print_stdout)
 [`ptr_arg`](#ptr_arg)
 [`range_step_by_zero`](#range_step_by_zero)
 [`range_zip_with_len`](#range_zip_with_len)
@@ -96,6 +97,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unused_lifetimes`](#unused_lifetimes)
 [`used_underscore_binding`](#used_underscore_binding)
 [`useless_transmute`](#useless_transmute)
+[`useless_vec`](#useless_vec)
 [`while_let_loop`](#while_let_loop)
 [`while_let_on_iterator`](#while_let_on_iterator)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
@@ -273,7 +275,9 @@ starts with a given char.
 
 # `collapsible_if`
 
-**What it does:** This lint checks for nested `if`-statements which can be collapsed by `&&`-combining their conditions. It is `Warn` by default.
+**What it does:** This lint checks for nested `if`-statements which can be collapsed by
+`&&`-combining their conditions and for `else { if .. }` expressions that can be collapsed to
+`else if ..`. It is `Warn` by default.
 
 **Why is this bad?** Each `if`-statement adds one level of nesting, which makes code look more complex than it really is.
 
@@ -476,9 +480,12 @@ fn not_quite_hot_code(..) { ... }
 
 # `items_after_statements`
 
-**What it does:** It `Warn`s on blocks where there are items that are declared in the middle of or after the statements
+**What it does:** It `Warn`s on blocks where there are items that are declared in the middle of
+or after the statements
 
-**Why is this bad?** Items live for the entire scope they are declared in. But statements are processed in order. This might cause confusion as it's hard to figure out which item is meant in a statement.
+**Why is this bad?** Items live for the entire scope they are declared in. But statements are
+processed in order. This might cause confusion as it's hard to figure out which item is meant
+in a statement.
 
 **Known problems:** None
 
@@ -891,6 +898,18 @@ panic!("This panic! is probably missing a parameter there: {}");
 * `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 * `-1i32.abs()` equals -1, while `(-1i32).abs()` equals 1
 
+# `print_stdout`
+
+**What it does:** This lint warns whenever you print on *stdout*. This lint is `Allow` by
+default, the purpose is to catch debugging remnants.
+
+**Why is this bad?** People often print on *stdout* while debugging an application and might
+forget to remove those prints afterward.
+
+**Known problems:** Only catches `print!` and `println!` calls.
+
+**Example:** `println!("Hello world!");`
+
 # `ptr_arg`
 
 **What it does:** This lint checks for function arguments of type `&String` or `&Vec` unless the references are mutable. It is `Warn` by default.
@@ -1147,7 +1166,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 **Known problems** None
 
-**Example:** You may not see it, but "à" and "à" aren't the same string. The former when escaped is actually "a\u{300}" while the latter is "\u{e0}".
+**Example:** You may not see it, but "à" and "à" aren't the same string. The former when escaped is actually "a\u{300}" while the latter is "\u{e0}".
 
 # `unit_cmp`
 
@@ -1244,6 +1263,20 @@ let y = _x + 1; // Here we are using `_x`, even though it has a leading undersco
 **Known problems:** None.
 
 **Example:** `core::intrinsics::transmute(t)` where the result type is the same as `t`'s.
+
+# `useless_vec`
+
+**What it does:** This lint warns about using `&vec![..]` when using `&[..]` would be possible.
+It is `Warn` by default.
+
+**Why is this bad?** This is less efficient.
+
+**Known problems:** None.
+
+**Example:**
+```rust, ignore
+foo(&vec![1, 2])
+```
 
 # `while_let_loop`
 
