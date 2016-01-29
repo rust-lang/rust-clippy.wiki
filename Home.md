@@ -1274,7 +1274,7 @@ It is `Warn` by default.
 **Known problems:** None.
 
 **Example:**
-```rust, ignore
+```rust,ignore
 foo(&vec![1, 2])
 ```
 
