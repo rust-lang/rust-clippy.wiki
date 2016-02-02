@@ -14,14 +14,17 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_sign_loss`](#cast_sign_loss)
 [`char_lit_as_u`](#char_lit_as_u)
 [`chars_next_cmp`](#chars_next_cmp)
+[`clone_on_copy`](#clone_on_copy)
 [`cmp_nan`](#cmp_nan)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
 [`cyclomatic_complexity`](#cyclomatic_complexity)
 [`deprecated_semver`](#deprecated_semver)
 [`derive_hash_not_eq`](#derive_hash_not_eq)
+[`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
+[`enum_variant_names`](#enum_variant_names)
 [`eq_op`](#eq_op)
 [`expl_impl_clone_on_copy`](#expl_impl_clone_on_copy)
 [`explicit_counter_loop`](#explicit_counter_loop)
@@ -29,6 +32,8 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`extend_from_slice`](#extend_from_slice)
 [`filter_next`](#filter_next)
 [`float_cmp`](#float_cmp)
+[`for_loop_over_option`](#for_loop_over_option)
+[`for_loop_over_result`](#for_loop_over_result)
 [`identity_op`](#identity_op)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
@@ -79,6 +84,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`shadow_unrelated`](#shadow_unrelated)
 [`should_implement_trait`](#should_implement_trait)
 [`single_match`](#single_match)
+[`single_match_else`](#single_match_else)
 [`str_to_string`](#str_to_string)
 [`string_add`](#string_add)
 [`string_add_assign`](#string_add_assign)
@@ -253,6 +259,17 @@ starts with a given char.
 
 **Example:** `name.chars().next() == Some('_')`
 
+# `clone_on_copy`
+
+**What it does:** This lint warns on using `.clone()` on a `Copy` type.
+
+**Why is this bad?** The only reason `Copy` types implement `Clone` is for generics, not for
+using the `clone` method on a concrete type.
+
+**Known problems:** None.
+
+**Example:** `42u64.clone()`
+
 # `cmp_nan`
 
 **What it does:** This lint checks for comparisons to NAN. It is `Deny` by default.
@@ -334,6 +351,21 @@ impl PartialEq for Foo {
 }
 ```
 
+# `drop_ref`
+
+**What it does:** This lint checks for calls to `std::mem::drop` with a reference instead of an owned value.
+
+**Why is this bad?** Calling `drop` on a reference will only drop the reference itself, which is a no-op. It will not call the `drop` method (from the `Drop` trait implementation) on the underlying referenced value, which is likely what was intended.
+
+**Known problems:** None
+
+**Example:**
+```rust
+let mut lock_guard = mutex.lock();
+std::mem::drop(&lock_guard) //Should have been drop(lock_guard), mutex still locked
+operation_that_requires_mutex_to_be_unlocked();
+```
+
 # `duplicate_underscore_argument`
 
 **What it does:** This lint `Warn`s on function arguments having the similar names differing by an underscore
@@ -353,6 +385,16 @@ impl PartialEq for Foo {
 **Known problems:** None
 
 **Example:** `loop {}`
+
+# `enum_variant_names`
+
+**What it does:** Warns on enum variants that are prefixed or suffixed by the same characters
+
+**Why is this bad?** Enum variant names should specify their variant, not the enum, too.
+
+**Known problems:** None
+
+**Example:** enum Cake { BlackForestCake, HummingbirdCake }
 
 # `eq_op`
 
@@ -434,6 +476,26 @@ impl Clone for Foo {
 **Known problems:** None
 
 **Example:** `y == 1.23f64`
+
+# `for_loop_over_option`
+
+**What it does:** This lint checks for `for` loops over `Option` values. It is `Warn` by default.
+
+**Why is this bad?** Readability. This is more clearly expressed as an `if let`.
+
+**Known problems:** None
+
+**Example:** `for x in option { .. }`. This should be `if let Some(x) = option { .. }`.
+
+# `for_loop_over_result`
+
+**What it does:** This lint checks for `for` loops over `Result` values. It is `Warn` by default.
+
+**Why is this bad?** Readability. This is more clearly expressed as an `if let`.
+
+**Known problems:** None
+
+**Example:** `for x in result { .. }`. This should be `if let Ok(x) = result { .. }`.
 
 # `identity_op`
 
@@ -1058,6 +1120,22 @@ impl X {
 match x {
     Some(ref foo) -> bar(foo),
     _ => ()
+}
+```
+
+# `single_match_else`
+
+**What it does:** This lint checks for matches with a two arms where an `if let` will usually suffice. It is `Allow` by default.
+
+**Why is this bad?** Just readability – `if let` nests less than a `match`.
+
+**Known problems:** Personal style preferences may differ
+
+**Example:**
+```
+match x {
+    Some(ref foo) -> bar(foo),
+    _ => bar(other_ref),
 }
 ```
 
