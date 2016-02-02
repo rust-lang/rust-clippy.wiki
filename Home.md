@@ -2,6 +2,7 @@ Welcome to the rust-clippy wiki!
 
 Here we aim to collect further explanations on the lints clippy provides. So without further ado:
 
+[`absurd_unsigned_comparisons`](#absurd_unsigned_comparisons)
 [`approx_constant`](#approx_constant)
 [`bad_bit_mask`](#bad_bit_mask)
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
@@ -114,6 +115,16 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 # A word of warning
 
 Clippy works as a *plugin* to the compiler, which means using an unstable internal API. We have gotten quite good at keeping pace with the API evolution, but the consequence is that clippy absolutely needs to be compiled with the version of `rustc` it will run on, otherwise you will get strange errors of missing symbols.
+# `absurd_unsigned_comparisons`
+
+**What it does:** This lint checks for expressions where an unsigned integer is tested to be non-positive and suggests testing for equality with zero instead.
+
+**Why is this bad?** `x <= 0` may mislead the reader into thinking `x` can be negative. `x == 0` makes explicit that zero is the only possibility.
+
+**Known problems:** None
+
+**Example:** `vec.len() <= 0`
+
 # `approx_constant`
 
 **What it does:** This lint checks for floating point literals that approximate constants which are defined in [`std::f32::consts`](https://doc.rust-lang.org/stable/std/f32/consts/#constants) or [`std::f64::consts`](https://doc.rust-lang.org/stable/std/f64/consts/#constants), respectively, suggesting to use the predefined constant. This lint is `Warn` by default.
