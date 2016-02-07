@@ -42,6 +42,8 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`for_loop_over_option`](#for_loop_over_option)
 [`for_loop_over_result`](#for_loop_over_result)
 [`identity_op`](#identity_op)
+[`if_same_then_else`](#if_same_then_else)
+[`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
 [`items_after_statements`](#items_after_statements)
@@ -86,6 +88,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`string_to_string`](#string_to_string)
 [`temporary_assignment`](#temporary_assignment)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
+[`trivial_regex`](#trivial_regex)
 [`type_complexity`](#type_complexity)
 [`unit_cmp`](#unit_cmp)
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
@@ -108,6 +111,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_possible_wrap`](#cast_possible_wrap)
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
+[`enum_glob_use`](#enum_glob_use)
 [`mut_mut`](#mut_mut)
 [`mutex_integer`](#mutex_integer)
 [`non_ascii_literal`](#non_ascii_literal)
@@ -127,6 +131,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 Clippy works as a *plugin* to the compiler, which means using an unstable internal API. We have gotten quite good at keeping pace with the API evolution, but the consequence is that clippy absolutely needs to be compiled with the version of `rustc` it will run on, otherwise you will get strange errors of missing symbols.
 
+
 # `absurd_unsigned_comparisons`
 
 **Default level:** Warn
@@ -138,6 +143,7 @@ Clippy works as a *plugin* to the compiler, which means using an unstable intern
 **Known problems:** None
 
 **Example:** `vec.len() <= 0`
+
 # `approx_constant`
 
 **Default level:** Warn
@@ -149,6 +155,7 @@ Clippy works as a *plugin* to the compiler, which means using an unstable intern
 **Known problems:** If you happen to have a value that is within 1/8192 of a known constant, but is not *and should not* be the same, this lint will report your value anyway. We have not yet noticed any false positives in code we tested clippy with (this includes servo), but YMMV.
 
 **Example:** `let x = 3.14;`
+
 # `bad_bit_mask`
 
 **Default level:** Warn
@@ -174,6 +181,7 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `x & 1 == 2` (also see table above)
+
 # `block_in_if_condition_expr`
 
 **Default level:** Warn
@@ -185,6 +193,7 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `if { true } ..`
+
 # `block_in_if_condition_stmt`
 
 **Default level:** Warn
@@ -196,6 +205,7 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `if { let x = somefunc(); x } ..` or `if somefunc(|x| { x == 47 }) ..`
+
 # `box_vec`
 
 **Default level:** Warn
@@ -207,6 +217,7 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `struct X { values: Box<Vec<Foo>> }`
+
 # `boxed_local`
 
 **Default level:** Warn
@@ -226,6 +237,7 @@ fn main() {
     println!("{}", *x);
 }
 ```
+
 # `cast_possible_truncation`
 
 **Default level:** Allow
@@ -237,6 +249,7 @@ fn main() {
 **Known problems:** None
 
 **Example:** `fn as_u8(x: u64) -> u8 { x as u8 }`
+
 # `cast_possible_wrap`
 
 **Default level:** Allow
@@ -248,6 +261,7 @@ fn main() {
 **Known problems:** None
 
 **Example:** `u32::MAX as i32` will yield a value of `-1`.
+
 # `cast_precision_loss`
 
 **Default level:** Allow
@@ -261,6 +275,7 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** None
 
 **Example:** `let x = u64::MAX; x as f64`
+
 # `cast_sign_loss`
 
 **Default level:** Allow
@@ -272,6 +287,7 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** None
 
 **Example:** `let y : i8 = -1; y as u64` will return 18446744073709551615
+
 # `char_lit_as_u`
 
 **Default level:** Warn
@@ -283,6 +299,7 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 **Known problems:** None
 
 **Example:** `'x' as u8`
+
 # `chars_next_cmp`
 
 **Default level:** Warn
@@ -295,6 +312,7 @@ starts with a given char.
 **Known problems:** None.
 
 **Example:** `name.chars().next() == Some('_')`
+
 # `clone_double_ref`
 
 **Default level:** Warn
@@ -316,6 +334,7 @@ fn main() {
 }
 ```
 
+
 # `clone_on_copy`
 
 **Default level:** Warn
@@ -328,6 +347,7 @@ using the `clone` method on a concrete type.
 **Known problems:** None.
 
 **Example:** `42u64.clone()`
+
 # `cmp_nan`
 
 **Default level:** Deny
@@ -339,6 +359,7 @@ using the `clone` method on a concrete type.
 **Known problems:** None
 
 **Example:** `x == NAN`
+
 # `cmp_owned`
 
 **Default level:** Warn
@@ -350,6 +371,7 @@ using the `clone` method on a concrete type.
 **Known problems:** None
 
 **Example:** `x.to_owned() == y`
+
 # `collapsible_if`
 
 **Default level:** Warn
@@ -363,6 +385,7 @@ using the `clone` method on a concrete type.
 **Known problems:** None
 
 **Example:** `if x { if y { .. } }`
+
 # `cyclomatic_complexity`
 
 **Default level:** Warn
@@ -374,6 +397,7 @@ using the `clone` method on a concrete type.
 **Known problems:** Sometimes it's hard to find a way to reduce the complexity
 
 **Example:** No. You'll see it when you get the warning.
+
 # `deprecated_semver`
 
 **Default level:** Warn
@@ -389,6 +413,7 @@ using the `clone` method on a concrete type.
 #[deprecated(since = "forever")]
 fn something_else(..) { ... }
 ```
+
 # `derive_hash_not_eq`
 
 **Default level:** Warn
@@ -415,6 +440,7 @@ impl PartialEq for Foo {
     ..
 }
 ```
+
 # `drop_ref`
 
 **Default level:** Warn
@@ -431,6 +457,7 @@ let mut lock_guard = mutex.lock();
 std::mem::drop(&lock_guard) // Should have been drop(lock_guard), mutex still locked
 operation_that_requires_mutex_to_be_unlocked();
 ```
+
 # `duplicate_underscore_argument`
 
 **Default level:** Warn
@@ -442,6 +469,7 @@ operation_that_requires_mutex_to_be_unlocked();
 **Known problems:** None.
 
 **Example:** `fn foo(a: i32, _a: i32) {}`
+
 # `empty_loop`
 
 **Default level:** Warn
@@ -453,6 +481,19 @@ operation_that_requires_mutex_to_be_unlocked();
 **Known problems:** None
 
 **Example:** `loop {}`
+
+# `enum_glob_use`
+
+**Default level:** Allow
+
+**What it does:** Warns when `use`ing all variants of an enum
+
+**Why is this bad?** It is usually better style to use the prefixed name of an enum variant, rather than importing variants
+
+**Known problems:** Old-style enums that prefix the variants are still around
+
+**Example:** `use std::cmp::Ordering::*;`
+
 # `enum_variant_names`
 
 **Default level:** Warn
@@ -464,17 +505,21 @@ operation_that_requires_mutex_to_be_unlocked();
 **Known problems:** None
 
 **Example:** enum Cake { BlackForestCake, HummingbirdCake }
+
 # `eq_op`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for equal operands to comparisons and bitwise binary operators (`&`, `|` and `^`).
+**What it does:** This lint checks for equal operands to comparison, logical and bitwise,
+difference and division binary operators (`==`, `>`, etc., `&&`, `||`, `&`, `|`, `^`, `-` and
+`/`).
 
-**Why is this bad?** This is usually just a typo.
+**Why is this bad?** This is usually just a typo or a copy and paste error.
 
 **Known problems:** False negatives: We had some false positives regarding calls (notably [racer](https://github.com/phildawes/racer) had one instance of `x.pop() && x.pop()`), so we removed matching any function or method calls. We may introduce a whitelist of known pure functions in the future.
 
 **Example:** `x + 1 == x + 1`
+
 # `expl_impl_clone_on_copy`
 
 **Default level:** Warn
@@ -497,6 +542,7 @@ impl Clone for Foo {
     ..
 }
 ```
+
 # `explicit_counter_loop`
 
 **Default level:** Warn
@@ -508,6 +554,7 @@ impl Clone for Foo {
 **Known problems:** None.
 
 **Example:** `for i in 0..v.len() { foo(v[i]); }` or `for i in 0..v.len() { bar(i, v[i]); }`
+
 # `explicit_iter_loop`
 
 **Default level:** Warn
@@ -519,6 +566,7 @@ impl Clone for Foo {
 **Known problems:** False negatives. We currently only warn on some known types.
 
 **Example:** `for x in y.iter() { .. }` (where y is a `Vec` or slice)
+
 # `extend_from_slice`
 
 **Default level:** Warn
@@ -530,6 +578,7 @@ impl Clone for Foo {
 **Known problems:** None.
 
 **Example:** `my_vec.extend(&xs)`
+
 # `filter_next`
 
 **Default level:** Warn
@@ -541,6 +590,7 @@ impl Clone for Foo {
 **Known problems:** None.
 
 **Example:** `iter.filter(|x| x == 0).next()`
+
 # `float_cmp`
 
 **Default level:** Warn
@@ -552,6 +602,7 @@ impl Clone for Foo {
 **Known problems:** None
 
 **Example:** `y == 1.23f64`
+
 # `for_kv_map`
 
 **Default level:** Warn
@@ -572,6 +623,7 @@ could be replaced by
 ```rust
 for k in map.keys() { .. }
 ```
+
 # `for_loop_over_option`
 
 **Default level:** Warn
@@ -583,6 +635,7 @@ for k in map.keys() { .. }
 **Known problems:** None
 
 **Example:** `for x in option { .. }`. This should be `if let Some(x) = option { .. }`.
+
 # `for_loop_over_result`
 
 **Default level:** Warn
@@ -594,6 +647,7 @@ for k in map.keys() { .. }
 **Known problems:** None
 
 **Example:** `for x in result { .. }`. This should be `if let Ok(x) = result { .. }`.
+
 # `identity_op`
 
 **Default level:** Warn
@@ -605,6 +659,33 @@ for k in map.keys() { .. }
 **Known problems:** None
 
 **Example:** `x / 1 + 0 * 1 - 0 | 0`
+
+# `if_same_then_else`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for `if/else` with the same body as the *then* part and the
+*else* part. This lint is `Warn` by default.
+
+**Why is this bad?** This is probably a copy & paste error.
+
+**Known problems:** Hopefully none.
+
+**Example:** `if .. { 42 } else { 42 }`
+
+# `ifs_same_cond`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for consecutive `ifs` with the same condition. This lint is
+`Warn` by default.
+
+**Why is this bad?** This is probably a copy & paste error.
+
+**Known problems:** Hopefully none.
+
+**Example:** `if a == b { .. } else if a == b { .. }`
+
 # `ineffective_bit_mask`
 
 **Default level:** Warn
@@ -621,6 +702,7 @@ for k in map.keys() { .. }
 **Known problems:** False negatives: This lint will only match instances where we have figured out the math (which is for a power-of-two compared value). This means things like `x | 1 >= 7` (which would be better written as `x >= 6`) will not be reported (but bit masks like this are fairly uncommon).
 
 **Example:** `x | 1 > 3` (also see table above)
+
 # `inline_always`
 
 **Default level:** Warn
@@ -638,6 +720,7 @@ As a rule of thumb, before slapping `#[inline(always)]` on a function, measure i
 #[inline(always)]
 fn not_quite_hot_code(..) { ... }
 ```
+
 # `invalid_regex`
 
 **Default level:** Deny
@@ -649,6 +732,7 @@ fn not_quite_hot_code(..) { ... }
 **Known problems:** None.
 
 **Example:** `Regex::new("|")`
+
 # `items_after_statements`
 
 **Default level:** Warn
@@ -674,6 +758,7 @@ fn main() {
     foo(); // prints "foo"
 }
 ```
+
 # `iter_next_loop`
 
 **Default level:** Warn
@@ -685,6 +770,7 @@ fn main() {
 **Known problems:** None
 
 **Example:** `for x in y.next() { .. }`
+
 # `len_without_is_empty`
 
 **Default level:** Warn
@@ -701,6 +787,7 @@ impl X {
     fn len(&self) -> usize { .. }
 }
 ```
+
 # `len_zero`
 
 **Default level:** Warn
@@ -712,6 +799,7 @@ impl X {
 **Known problems:** None
 
 **Example:** `if x.len() == 0 { .. }`
+
 # `let_and_return`
 
 **Default level:** Warn
@@ -723,6 +811,7 @@ impl X {
 **Known problems:** None
 
 **Example:** `{ let x = ..; x }`
+
 # `let_unit_value`
 
 **Default level:** Warn
@@ -734,6 +823,7 @@ impl X {
 **Known problems:** None
 
 **Example:** `let x = { 1; };`
+
 # `linkedlist`
 
 **Default level:** Warn
@@ -749,6 +839,7 @@ impl X {
 **Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:** `let x = LinkedList::new();`
+
 # `map_clone`
 
 **Default level:** Warn
@@ -760,6 +851,7 @@ impl X {
 **Known problems:** None
 
 **Example:** `x.map(|e| e.clone());`
+
 # `map_entry`
 
 **Default level:** Warn
@@ -783,6 +875,7 @@ can be rewritten as:
 ```rust
 m.entry(k).or_insert(v);
 ```
+
 # `match_bool`
 
 **Default level:** Warn
@@ -802,6 +895,7 @@ match condition {
     false => bar(),
 }
 ```
+
 # `match_overlapping_arm`
 
 **Default level:** Warn
@@ -822,6 +916,7 @@ match x {
     _ => (),
 }
 ```
+
 # `match_ref_pats`
 
 **Default level:** Warn
@@ -841,6 +936,7 @@ match x {
     _ => frob(&x),
 }
 ```
+
 # `min_max`
 
 **Default level:** Warn
@@ -852,6 +948,7 @@ match x {
 **Known problems:** None
 
 **Example:** `min(0, max(100, x))` will always be equal to `0`. Probably the author meant to clamp the value between 0 and 100, but has erroneously swapped `min` and `max`.
+
 # `modulo_one`
 
 **Default level:** Warn
@@ -863,6 +960,7 @@ match x {
 **Known problems:** None
 
 **Example:** `x % 1`
+
 # `mut_mut`
 
 **Default level:** Allow
@@ -874,6 +972,7 @@ match x {
 **Known problems:** None
 
 **Example:** `let x = &mut &mut y;`
+
 # `mutex_atomic`
 
 **Default level:** Warn
@@ -885,6 +984,7 @@ match x {
 **Known problems:** This lint cannot detect if the Mutex is actually used for waiting before a critical section.
 
 **Example:** `let x = Mutex::new(&y);`
+
 # `mutex_integer`
 
 **Default level:** Allow
@@ -896,6 +996,7 @@ match x {
 **Known problems:** This lint cannot detect if the Mutex is actually used for waiting before a critical section.
 
 **Example:** `let x = Mutex::new(0usize);`
+
 # `needless_bool`
 
 **Default level:** Warn
@@ -907,6 +1008,7 @@ match x {
 **Known problems:** Maybe false positives: Sometimes, the two branches are painstakingly documented (which we of course do not detect), so they *may* have some value. Even then, the documentation can be rewritten to match the shorter code.
 
 **Example:** `if x { false } else { true }`
+
 # `needless_lifetimes`
 
 **Default level:** Warn
@@ -918,6 +1020,7 @@ match x {
 **Known problems:** Potential false negatives: we bail out if the function has a `where` clause where lifetimes are mentioned.
 
 **Example:** `fn in_and_out<'a>(x: &'a u8, y: u8) -> &'a u8 { x }`
+
 # `needless_range_loop`
 
 **Default level:** Warn
@@ -934,6 +1037,7 @@ for i in 0..vec.len() {
     println!("{}", vec[i]);
 }
 ```
+
 # `needless_return`
 
 **Default level:** Warn
@@ -945,6 +1049,7 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `fn foo(x: usize) { return x; }`
+
 # `needless_update`
 
 **Default level:** Warn
@@ -956,6 +1061,7 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `Point { x: 1, y: 0, ..zero_point }`
+
 # `no_effect`
 
 **Default level:** Warn
@@ -967,6 +1073,7 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `0;`
+
 # `non_ascii_literal`
 
 **Default level:** Allow
@@ -978,6 +1085,7 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `let x = "Hä?"`
+
 # `nonsensical_open_options`
 
 **Default level:** Warn
@@ -989,6 +1097,7 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `OpenOptions::new().read(true).truncate(true)`
+
 # `ok_expect`
 
 **Default level:** Warn
@@ -1000,6 +1109,7 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `x.ok().expect("why did I do this again?")`
+
 # `option_map_unwrap_or`
 
 **Default level:** Warn
@@ -1011,6 +1121,7 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `x.map(|a| a + 1).unwrap_or(0)`
+
 # `option_map_unwrap_or_else`
 
 **Default level:** Warn
@@ -1022,6 +1133,7 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `x.map(|a| a + 1).unwrap_or_else(some_function)`
+
 # `option_unwrap_used`
 
 **Default level:** Allow
@@ -1033,6 +1145,7 @@ for i in 0..vec.len() {
 **Known problems:** None
 
 **Example:** `x.unwrap()`
+
 # `or_fun_call`
 
 **Default level:** Warn
@@ -1056,6 +1169,7 @@ foo.unwrap_or_default()
 
 **Known problems:** If the function as side-effects, not calling it will change the semantic of
 the program, but you shouldn't rely on that anyway.
+
 # `out_of_bounds_indexing`
 
 **Default level:** Deny
@@ -1073,6 +1187,7 @@ let x = [1,2,3,4];
 ...
 x[9];
 ```
+
 # `panic_params`
 
 **Default level:** Warn
@@ -1086,6 +1201,7 @@ this lint will warn.
 ```
 panic!("This `panic!` is probably missing a parameter there: {}");
 ```
+
 # `precedence`
 
 **Default level:** Warn
@@ -1101,6 +1217,7 @@ panic!("This `panic!` is probably missing a parameter there: {}");
 **Examples:**
 * `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 * `-1i32.abs()` equals -1, while `(-1i32).abs()` equals 1
+
 # `print_stdout`
 
 **Default level:** Allow
@@ -1113,6 +1230,7 @@ forget to remove those prints afterward.
 **Known problems:** Only catches `print!` and `println!` calls.
 
 **Example:** `println!("Hello world!");`
+
 # `ptr_arg`
 
 **Default level:** Warn
@@ -1124,6 +1242,7 @@ forget to remove those prints afterward.
 **Known problems:** None
 
 **Example:** `fn foo(&Vec<u32>) { .. }`
+
 # `range_step_by_zero`
 
 **Default level:** Warn
@@ -1135,6 +1254,7 @@ forget to remove those prints afterward.
 **Known problems:** None
 
 **Example:** `for x in (5..5).step_by(0) { .. }`
+
 # `range_zip_with_len`
 
 **Default level:** Warn
@@ -1146,6 +1266,7 @@ forget to remove those prints afterward.
 **Known problems:** None
 
 **Example:** `x.iter().zip(0..x.len())`
+
 # `redundant_closure`
 
 **Default level:** Warn
@@ -1157,6 +1278,7 @@ forget to remove those prints afterward.
 **Known problems:** None
 
 **Example:** `xs.map(|x| foo(x))` where `foo(_)` is a plain function that takes the exact argument type of `x`.
+
 # `redundant_pattern`
 
 **Default level:** Warn
@@ -1174,6 +1296,7 @@ match v {
     y @ _   => (), // easier written as `y`,
 }
 ```
+
 # `result_unwrap_used`
 
 **Default level:** Allow
@@ -1187,6 +1310,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** None
 
 **Example:** `x.unwrap()`
+
 # `reverse_range_loop`
 
 **Default level:** Warn
@@ -1198,6 +1322,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** The lint cannot catch loops over dynamically defined ranges. Doing this would require simulating all possible inputs and code paths through the program, which would be complex and error-prone.
 
 **Examples**: `for x in 5..10-5 { .. }` (oops, stray `-`)
+
 # `search_is_some`
 
 **Default level:** Warn
@@ -1210,6 +1335,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** None.
 
 **Example:** `iter.find(|x| x == 0).is_some()`
+
 # `shadow_reuse`
 
 **Default level:** Allow
@@ -1221,6 +1347,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
 **Example:** `let x = x + 1;`
+
 # `shadow_same`
 
 **Default level:** Allow
@@ -1232,6 +1359,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
 **Example:** `let x = &x;`
+
 # `shadow_unrelated`
 
 **Default level:** Allow
@@ -1243,6 +1371,7 @@ Even if you want to panic on errors, not all `Error`s implement good messages on
 **Known problems:** This lint, as the other shadowing related lints, currently only catches very simple patterns.
 
 **Example:** `let x = y; let x = z; // shadows the earlier binding`
+
 # `should_implement_trait`
 
 **Default level:** Warn
@@ -1260,6 +1389,7 @@ impl X {
    fn add(&self, other: &X) -> X { .. }
 }
 ```
+
 # `single_match`
 
 **Default level:** Warn
@@ -1277,6 +1407,7 @@ match x {
     _ => ()
 }
 ```
+
 # `single_match_else`
 
 **Default level:** Allow
@@ -1294,6 +1425,7 @@ match x {
     _ => bar(other_ref),
 }
 ```
+
 # `str_to_string`
 
 **Default level:** Warn
@@ -1305,6 +1437,7 @@ match x {
 **Known problems:** None
 
 **Example:** `s.to_string()` where `s: &str`
+
 # `string_add`
 
 **Default level:** Allow
@@ -1323,6 +1456,7 @@ That said, other people think that String addition, having a long tradition in o
 let x = "Hello".to_owned();
 x + ", World"
 ```
+
 # `string_add_assign`
 
 **Default level:** Allow
@@ -1339,6 +1473,7 @@ x + ", World"
 let mut x = "Hello".to_owned();
 x = x + ", World";
 ```
+
 # `string_lit_as_bytes`
 
 **Default level:** Warn
@@ -1353,6 +1488,7 @@ literals that contain only ascii characters.
 ```
 let bs = "a byte string".as_bytes();
 ```
+
 # `string_to_string`
 
 **Default level:** Warn
@@ -1365,6 +1501,7 @@ instead. `String` implements `ToString` mostly for generics.
 **Known problems:** None
 
 **Example:** `s.to_string()` where `s: String`
+
 # `temporary_assignment`
 
 **Default level:** Warn
@@ -1376,6 +1513,7 @@ instead. `String` implements `ToString` mostly for generics.
 **Known problems:** None.
 
 **Example:** `(0, 0).0 = 1`
+
 # `toplevel_ref_arg`
 
 **Default level:** Warn
@@ -1389,6 +1527,20 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** If the argument is dereferenced within the function, removing the `ref` will lead to errors. This can be fixed by removing the dereferences, e.g. changing `*x` to `x` within the function.
 
 **Example:** `fn foo(ref x: u8) -> bool { .. }`
+
+# `trivial_regex`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for `Regex::new(_)` invocations with trivial regex.
+
+**Why is this bad?** This can likely be replaced by `==` or `str::starts_with`,
+`str::ends_with` or `std::contains` or other `str` methods.
+
+**Known problems:** None.
+
+**Example:** `Regex::new("^foobar")`
+
 # `type_complexity`
 
 **Default level:** Warn
@@ -1400,6 +1552,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }`
+
 # `unicode_not_nfc`
 
 **Default level:** Allow
@@ -1411,6 +1564,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems** None
 
 **Example:** You may not see it, but "à" and "à" aren't the same string. The former when escaped is actually "a\u{300}" while the latter is "\u{e0}".
+
 # `unit_cmp`
 
 **Default level:** Warn
@@ -1422,6 +1576,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `if { foo(); } == { bar(); } { baz(); }` is equal to `{ foo(); bar(); baz(); }`
+
 # `unnecessary_mut_passed`
 
 **Default level:** Warn
@@ -1433,6 +1588,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example** `my_vec.push(&mut value)`
+
 # `unneeded_field_pattern`
 
 **Default level:** Warn
@@ -1444,6 +1600,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None.
 
 **Example:** `let { a: _, b: ref b, c: _ } = ..`
+
 # `unstable_as_mut_slice`
 
 **Default level:** Warn
@@ -1455,6 +1612,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None.
 
 **Example:** `x.as_mut_slice(..)`
+
 # `unstable_as_slice`
 
 **Default level:** Warn
@@ -1466,6 +1624,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None.
 
 **Example:** `x.as_slice(..)`
+
 # `unused_collect`
 
 **Default level:** Warn
@@ -1477,6 +1636,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();`
+
 # `unused_lifetimes`
 
 **Default level:** Warn
@@ -1488,6 +1648,7 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `fn unused_lifetime<'a>(x: u8) { .. }`
+
 # `used_underscore_binding`
 
 **Default level:** Warn
@@ -1505,6 +1666,7 @@ let _x = 0;
 let y = _x + 1; // Here we are using `_x`, even though it has a leading underscore.
                 // We should rename `_x` to `x`
 ```
+
 # `useless_transmute`
 
 **Default level:** Warn
@@ -1516,6 +1678,7 @@ let y = _x + 1; // Here we are using `_x`, even though it has a leading undersco
 **Known problems:** None.
 
 **Example:** `core::intrinsics::transmute(t)` where the result type is the same as `t`'s.
+
 # `useless_vec`
 
 **Default level:** Warn
@@ -1530,6 +1693,7 @@ let y = _x + 1; // Here we are using `_x`, even though it has a leading undersco
 ```rust,ignore
 foo(&vec![1, 2])
 ```
+
 # `while_let_loop`
 
 **Default level:** Warn
@@ -1555,6 +1719,7 @@ while let Some(x) = y {
     // .. do something with x
 }
 ```
+
 # `while_let_on_iterator`
 
 **Default level:** Warn
@@ -1566,6 +1731,7 @@ while let Some(x) = y {
 **Known problems:** None
 
 **Example:** `while let Some(val) = iter() { .. }`
+
 # `wrong_pub_self_convention`
 
 **Default level:** Allow
@@ -1582,6 +1748,7 @@ impl X {
     pub fn as_str(self) -> &str { .. }
 }
 ```
+
 # `wrong_self_convention`
 
 **Default level:** Warn
@@ -1607,6 +1774,7 @@ impl X {
     fn as_str(self) -> &str { .. }
 }
 ```
+
 # `zero_divided_by_zero`
 
 **Default level:** Warn
@@ -1618,6 +1786,7 @@ impl X {
 **Known problems:** None
 
 **Example** `0.0f32 / 0.0`
+
 # `zero_width_space`
 
 **Default level:** Deny
