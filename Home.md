@@ -11,11 +11,12 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 **Those lints are Warn by default**:
 
-[`absurd_unsigned_comparisons`](#absurd_unsigned_comparisons)
+[`absurd_extreme_comparisons`](#absurd_extreme_comparisons)
 [`approx_constant`](#approx_constant)
 [`bad_bit_mask`](#bad_bit_mask)
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
 [`block_in_if_condition_stmt`](#block_in_if_condition_stmt)
+[`bool_comparison`](#bool_comparison)
 [`box_vec`](#box_vec)
 [`boxed_local`](#boxed_local)
 [`char_lit_as_u`](#char_lit_as_u)
@@ -58,6 +59,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`match_bool`](#match_bool)
 [`match_overlapping_arm`](#match_overlapping_arm)
 [`match_ref_pats`](#match_ref_pats)
+[`match_same_arms`](#match_same_arms)
 [`min_max`](#min_max)
 [`modulo_one`](#modulo_one)
 [`mutex_atomic`](#mutex_atomic)
@@ -79,6 +81,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`range_zip_with_len`](#range_zip_with_len)
 [`redundant_closure`](#redundant_closure)
 [`redundant_pattern`](#redundant_pattern)
+[`regex_macro`](#regex_macro)
 [`reverse_range_loop`](#reverse_range_loop)
 [`search_is_some`](#search_is_some)
 [`should_implement_trait`](#should_implement_trait)
@@ -125,6 +128,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`string_add`](#string_add)
 [`string_add_assign`](#string_add_assign)
 [`unicode_not_nfc`](#unicode_not_nfc)
+[`use_debug`](#use_debug)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
 
 # A word of warning
@@ -132,17 +136,17 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 Clippy works as a *plugin* to the compiler, which means using an unstable internal API. We have gotten quite good at keeping pace with the API evolution, but the consequence is that clippy absolutely needs to be compiled with the version of `rustc` it will run on, otherwise you will get strange errors of missing symbols.
 
 
-# `absurd_unsigned_comparisons`
+# `absurd_extreme_comparisons`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for expressions where an unsigned integer is tested to be non-positive and suggests testing for equality with zero instead.
+**What it does:** This lint checks for comparisons where one side of the relation is either the minimum or maximum value for its type and warns if it involves a case that is always true or always false. Only integer and boolean types are checked.
 
-**Why is this bad?** `x <= 0` may mislead the reader into thinking `x` can be negative. `x == 0` makes explicit that zero is the only possibility.
+**Why is this bad?** An expression like `min <= x` may misleadingly imply that is is possible for `x` to be less than the minimum. Expressions like `max < x` are probably mistakes.
 
 **Known problems:** None
 
-**Example:** `vec.len() <= 0`
+**Example:** `vec.len() <= 0`, `100 > std::i32::MAX`
 
 # `approx_constant`
 
@@ -205,6 +209,18 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `if { let x = somefunc(); x } ..` or `if somefunc(|x| { x == 47 }) ..`
+
+# `bool_comparison`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for expressions of the form `x == true` (or vice versa) and suggest using the variable directly.
+
+**Why is this bad?** Unnecessary code.
+
+**Known problems:** None.
+
+**Example:** `if x == true { }` could be `if x { }`
 
 # `box_vec`
 
@@ -937,6 +953,24 @@ match x {
 }
 ```
 
+# `match_same_arms`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for `match` with identical arm bodies.
+
+**Why is this bad?** This is probably a copy & paste error.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+```rust,ignore
+match foo {
+    Bar => bar(),
+    Quz => quz(),
+    Baz => bar(), // <= oups
+```
+
 # `min_max`
 
 **Default level:** Warn
@@ -1297,6 +1331,18 @@ match v {
 }
 ```
 
+# `regex_macro`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for usage of `regex!(_)` which as of now is usually slower than `Regex::new(_)` unless called in a loop (which is a bad idea anyway).
+
+**Why is this bad?** Performance, at least for now. The macro version is likely to catch up long-term, but for now the dynamic version is faster.
+
+**Known problems:** None
+
+**Example:** `regex!("foo|bar")`
+
 # `result_unwrap_used`
 
 **Default level:** Allow
@@ -1648,6 +1694,17 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `fn unused_lifetime<'a>(x: u8) { .. }`
+
+# `use_debug`
+
+**Default level:** Allow
+
+**What it does:** This lint warns whenever you use `Debug` formatting. The purpose of this lint is to catch debugging remnants.
+
+**Why is this bad?** The purpose of the `Debug` trait is to facilitate debugging Rust code. It
+should not be used in in user-facing output.
+
+**Example:** `println!("{:?}", foo);`
 
 # `used_underscore_binding`
 
