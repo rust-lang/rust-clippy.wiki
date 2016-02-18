@@ -27,7 +27,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`collapsible_if`](#collapsible_if)
 [`cyclomatic_complexity`](#cyclomatic_complexity)
 [`deprecated_semver`](#deprecated_semver)
-[`derive_hash_not_eq`](#derive_hash_not_eq)
+[`derive_hash_xor_eq`](#derive_hash_xor_eq)
 [`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
@@ -68,6 +68,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`needless_range_loop`](#needless_range_loop)
 [`needless_return`](#needless_return)
 [`needless_update`](#needless_update)
+[`new_ret_no_self`](#new_ret_no_self)
 [`no_effect`](#no_effect)
 [`nonsensical_open_options`](#nonsensical_open_options)
 [`ok_expect`](#ok_expect)
@@ -85,6 +86,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`reverse_range_loop`](#reverse_range_loop)
 [`search_is_some`](#search_is_some)
 [`should_implement_trait`](#should_implement_trait)
+[`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
 [`str_to_string`](#str_to_string)
 [`string_lit_as_bytes`](#string_lit_as_bytes)
@@ -350,7 +352,6 @@ fn main() {
 }
 ```
 
-
 # `clone_on_copy`
 
 **Default level:** Warn
@@ -430,7 +431,7 @@ using the `clone` method on a concrete type.
 fn something_else(..) { ... }
 ```
 
-# `derive_hash_not_eq`
+# `derive_hash_xor_eq`
 
 **Default level:** Warn
 
@@ -442,7 +443,7 @@ explicitly.
 an explicitely defined `PartialEq`. In particular, the following must hold for any type:
 
 ```rust
-k1 == k2 -> hash(k1) == hash(k2)
+k1 == k2 ⇒ hash(k1) == hash(k2)
 ```
 
 **Known problems:** None.
@@ -969,6 +970,7 @@ match foo {
     Bar => bar(),
     Quz => quz(),
     Baz => bar(), // <= oups
+}
 ```
 
 # `min_max`
@@ -1095,6 +1097,24 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `Point { x: 1, y: 0, ..zero_point }`
+
+# `new_ret_no_self`
+
+**Default level:** Warn
+
+**What it does:** This lint warns about `new` not returning `Self`.
+
+**Why is this bad?** As a convention, `new` methods are used to make a new instance of a type.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+impl Foo {
+    fn new(..) -> NotAFoo {
+    }
+}
+```
 
 # `no_effect`
 
@@ -1435,6 +1455,18 @@ impl X {
    fn add(&self, other: &X) -> X { .. }
 }
 ```
+
+# `single_char_pattern`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for string methods that receive a single-character `str` as an argument, e.g. `_.split("x")`.
+
+**Why is this bad?** Performing these methods using a `char` is faster than using a `str`.
+
+**Known problems:** Does not catch multi-byte unicode characters.
+
+**Example:** `_.split("x")` could be `_.split('x')`
 
 # `single_match`
 
