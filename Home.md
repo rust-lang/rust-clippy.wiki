@@ -103,6 +103,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unused_collect`](#unused_collect)
 [`unused_lifetimes`](#unused_lifetimes)
 [`used_underscore_binding`](#used_underscore_binding)
+[`useless_format`](#useless_format)
 [`useless_transmute`](#useless_transmute)
 [`useless_vec`](#useless_vec)
 [`while_let_loop`](#while_let_loop)
@@ -1541,9 +1542,9 @@ x + ", World"
 
 **What it does:** This lint matches code of the form `x = x + y` (without `let`!).
 
-**Why is this bad?** Because this expression needs another copy as opposed to `x.push_str(y)` (in practice LLVM will usually elide it, though). Despite [llogiq](https://github.com/llogiq)'s reservations, this lint also is `allow` by default, as some people opine that it's more readable.
+**Why is this bad?** It's not really bad, but some people think that the `.push_str(_)` method is more readable.
 
-**Known problems:** None. Well apart from the lint being `allow` by default. :smile:
+**Known problems:** None.
 
 **Example:**
 
@@ -1755,6 +1756,21 @@ let _x = 0;
 let y = _x + 1; // Here we are using `_x`, even though it has a leading underscore.
                 // We should rename `_x` to `x`
 ```
+
+# `useless_format`
+
+**Default level:** Warn
+
+**What it does:** This lints about use of `format!("string literal with no argument")` and
+`format!("{}", foo)`.
+
+**Why is this bad?** There is no point of doing that. If you want a `String` you can use
+`to_owned` on the string literal or expression. The even worse `&format!("foo")` is often
+encountered in the wild.
+
+**Known problems:** None.
+
+**Examples:** `format!("foo")` and `format!("{}", foo)`
 
 # `useless_transmute`
 
