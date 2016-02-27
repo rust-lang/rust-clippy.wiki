@@ -91,6 +91,8 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`str_to_string`](#str_to_string)
 [`string_lit_as_bytes`](#string_lit_as_bytes)
 [`string_to_string`](#string_to_string)
+[`suspicious_assignment_formatting`](#suspicious_assignment_formatting)
+[`suspicious_else_formatting`](#suspicious_else_formatting)
 [`temporary_assignment`](#temporary_assignment)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`trivial_regex`](#trivial_regex)
@@ -1581,6 +1583,46 @@ instead. `String` implements `ToString` mostly for generics.
 
 **Example:** `s.to_string()` where `s: String`
 
+# `suspicious_assignment_formatting`
+
+**Default level:** Warn
+
+**What it does:** This lint looks for use of the non-existent `=*`, `=!` and `=-` operators.
+
+**Why is this bad?** This is either a typo of `*=`, `!=` or `-=` or confusing.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+a =- 42; // confusing, should it be `a -= 42` or `a = -42`?
+```
+
+# `suspicious_else_formatting`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for formatting of `else if`. It lints if the `else` and `if`
+are not on the same line or the `else` seems to be missing.
+
+**Why is this bad?** This is probably some refactoring remnant, even if the code is correct, it
+might look confusing.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+if foo {
+} if bar { // looks like an `else` is missing here
+}
+
+if foo {
+} else
+
+if bar { // this is the `else` block of the previous `if`, but should it be?
+}
+```
+
 # `temporary_assignment`
 
 **Default level:** Warn
@@ -1762,11 +1804,11 @@ let y = _x + 1; // Here we are using `_x`, even though it has a leading undersco
 **Default level:** Warn
 
 **What it does:** This lints about use of `format!("string literal with no argument")` and
-`format!("{}", foo)`.
+`format!("{}", foo)` where `foo` is a string.
 
-**Why is this bad?** There is no point of doing that. If you want a `String` you can use
-`to_owned` on the string literal or expression. The even worse `&format!("foo")` is often
-encountered in the wild.
+**Why is this bad?** There is no point of doing that. `format!("too")` can be replaced by `"foo".to_owned()` if you really need a `String`. The even worse `&format!("foo")` is often
+encountered in the wild. `format!("{}", foo)` can be replaced by `foo.clone()` if `foo: String`
+or `foo.to_owned()` is `foo: &str`.
 
 **Known problems:** None.
 
