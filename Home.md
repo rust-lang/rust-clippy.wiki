@@ -12,6 +12,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 **Those lints are Warn by default**:
 
 [`absurd_extreme_comparisons`](#absurd_extreme_comparisons)
+[`almost_swapped`](#almost_swapped)
 [`approx_constant`](#approx_constant)
 [`bad_bit_mask`](#bad_bit_mask)
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
@@ -31,6 +32,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
+[`enum_clike_unportable_variant`](#enum_clike_unportable_variant)
 [`enum_variant_names`](#enum_variant_names)
 [`eq_op`](#eq_op)
 [`expl_impl_clone_on_copy`](#expl_impl_clone_on_copy)
@@ -43,6 +45,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`for_loop_over_option`](#for_loop_over_option)
 [`for_loop_over_result`](#for_loop_over_result)
 [`identity_op`](#identity_op)
+[`if_not_else`](#if_not_else)
 [`if_same_then_else`](#if_same_then_else)
 [`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
@@ -54,6 +57,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`let_and_return`](#let_and_return)
 [`let_unit_value`](#let_unit_value)
 [`linkedlist`](#linkedlist)
+[`manual_swap`](#manual_swap)
 [`map_clone`](#map_clone)
 [`map_entry`](#map_entry)
 [`match_bool`](#match_bool)
@@ -69,18 +73,21 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`needless_return`](#needless_return)
 [`needless_update`](#needless_update)
 [`new_ret_no_self`](#new_ret_no_self)
+[`new_without_default`](#new_without_default)
 [`no_effect`](#no_effect)
 [`nonsensical_open_options`](#nonsensical_open_options)
 [`ok_expect`](#ok_expect)
 [`option_map_unwrap_or`](#option_map_unwrap_or)
 [`option_map_unwrap_or_else`](#option_map_unwrap_or_else)
 [`or_fun_call`](#or_fun_call)
+[`overflow_check_conditional`](#overflow_check_conditional)
 [`panic_params`](#panic_params)
 [`precedence`](#precedence)
 [`ptr_arg`](#ptr_arg)
 [`range_step_by_zero`](#range_step_by_zero)
 [`range_zip_with_len`](#range_zip_with_len)
 [`redundant_closure`](#redundant_closure)
+[`redundant_closure_call`](#redundant_closure_call)
 [`redundant_pattern`](#redundant_pattern)
 [`regex_macro`](#regex_macro)
 [`reverse_range_loop`](#reverse_range_loop)
@@ -103,6 +110,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unstable_as_mut_slice`](#unstable_as_mut_slice)
 [`unstable_as_slice`](#unstable_as_slice)
 [`unused_collect`](#unused_collect)
+[`unused_label`](#unused_label)
 [`unused_lifetimes`](#unused_lifetimes)
 [`used_underscore_binding`](#used_underscore_binding)
 [`useless_format`](#useless_format)
@@ -152,6 +160,22 @@ Clippy works as a *plugin* to the compiler, which means using an unstable intern
 **Known problems:** None
 
 **Example:** `vec.len() <= 0`, `100 > std::i32::MAX`
+
+# `almost_swapped`
+
+**Default level:** Warn
+
+**What it does:** This lints `foo = bar; bar = foo` sequences.
+
+**Why is this bad?** This looks like a failed attempt to swap.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+a = b;
+b = a;
+```
 
 # `approx_constant`
 
@@ -502,6 +526,18 @@ operation_that_requires_mutex_to_be_unlocked();
 
 **Example:** `loop {}`
 
+# `enum_clike_unportable_variant`
+
+**Default level:** Warn
+
+**What it does:** Lints on C-like enums that are `repr(isize/usize)` and have values that don't fit into an `i32`.
+
+**Why is this bad?** This will truncate the variant value on 32bit architectures, but works fine on 64 bit.
+
+**Known problems:** None
+
+**Example:** `#[repr(usize)] enum NonPortable { X = 0x1_0000_0000, Y = 0 }`
+
 # `enum_glob_use`
 
 **Default level:** Allow
@@ -679,6 +715,18 @@ for k in map.keys() { .. }
 **Known problems:** None
 
 **Example:** `x / 1 + 0 * 1 - 0 | 0`
+
+# `if_not_else`
+
+**Default level:** Warn
+
+**What it does:** Warns on the use of `!` or `!=` in an if condition with an else branch
+
+**Why is this bad?** Negations reduce the readability of statements
+
+**Known problems:** None
+
+**Example:** if !v.is_empty() { a() } else { b() }
 
 # `if_same_then_else`
 
@@ -859,6 +907,24 @@ impl X {
 **Known problems:** False positives – the instances where using a `LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:** `let x = LinkedList::new();`
+
+# `manual_swap`
+
+**Default level:** Warn
+
+**What it does:** This lints manual swapping.
+
+**Why is this bad?** The `std::mem::swap` function exposes the intent better without
+deinitializing or copying either variable.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+let t = b;
+b = a;
+a = t;
+```
 
 # `map_clone`
 
@@ -1119,6 +1185,30 @@ impl Foo {
 }
 ```
 
+# `new_without_default`
+
+**Default level:** Warn
+
+**What it does:** This lints about type with a `fn new() -> Self` method and no `Default`
+implementation.
+
+**Why is this bad?** User might expect to be able to use `Default` is the type can be
+constructed without arguments.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+
+```rust,ignore
+struct Foo;
+
+impl Foo {
+    fn new() -> Self {
+        Foo
+    }
+}
+```
+
 # `no_effect`
 
 **Default level:** Warn
@@ -1245,6 +1335,11 @@ let x = [1,2,3,4];
 x[9];
 ```
 
+# `overflow_check_conditional`
+
+**Default level:** Warn
+
+
 # `panic_params`
 
 **Default level:** Warn
@@ -1335,6 +1430,18 @@ forget to remove those prints afterward.
 **Known problems:** None
 
 **Example:** `xs.map(|x| foo(x))` where `foo(_)` is a plain function that takes the exact argument type of `x`.
+
+# `redundant_closure_call`
+
+**Default level:** Warn
+
+**What it does:** This lint detects closures called in the same expression where they are defined.
+
+**Why is this bad?** It is unnecessarily adding to the expression's complexity.
+
+**Known problems:** None.
+
+**Example:** `(|| 42)()`
 
 # `redundant_pattern`
 
@@ -1757,6 +1864,25 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();`
+
+# `unused_label`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for unused labels.
+
+**Why is this bad?** Maybe the label should be used in which case there is an error in the
+code or it should be removed.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+```rust,ignore
+fn unused_label() {
+    'label: for i in 1..2 {
+        if i > 4 { continue }
+    }
+```
 
 # `unused_lifetimes`
 
