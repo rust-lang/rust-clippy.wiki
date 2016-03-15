@@ -15,6 +15,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`almost_swapped`](#almost_swapped)
 [`approx_constant`](#approx_constant)
 [`bad_bit_mask`](#bad_bit_mask)
+[`blacklisted_name`](#blacklisted_name)
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
 [`block_in_if_condition_stmt`](#block_in_if_condition_stmt)
 [`bool_comparison`](#bool_comparison)
@@ -101,6 +102,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`suspicious_assignment_formatting`](#suspicious_assignment_formatting)
 [`suspicious_else_formatting`](#suspicious_else_formatting)
 [`temporary_assignment`](#temporary_assignment)
+[`too_many_arguments`](#too_many_arguments)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`trivial_regex`](#trivial_regex)
 [`type_complexity`](#type_complexity)
@@ -128,6 +130,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
 [`enum_glob_use`](#enum_glob_use)
+[`indexing_slicing`](#indexing_slicing)
 [`mut_mut`](#mut_mut)
 [`mutex_integer`](#mutex_integer)
 [`non_ascii_literal`](#non_ascii_literal)
@@ -214,6 +217,22 @@ So the code is actively misleading, and the only reason someone would write this
 **Known problems:** None
 
 **Example:** `x & 1 == 2` (also see table above)
+
+# `blacklisted_name`
+
+**Default level:** Warn
+
+**What it does:** This lints about usage of blacklisted names.
+
+**Why is this bad?** These names are usually placeholder names and should be avoided.
+
+**Known problems:** None.
+
+**Example:** `let foo = 3.14;`
+
+**Configuration:** This lint has the following configuration variables:
+
+* `blacklisted-names: Vec<String>`: The list of blacklisted names to lint about (defaults to `["foo", "bar", "baz"]`).
 
 # `block_in_if_condition_expr`
 
@@ -441,6 +460,10 @@ using the `clone` method on a concrete type.
 **Known problems:** Sometimes it's hard to find a way to reduce the complexity
 
 **Example:** No. You'll see it when you get the warning.
+
+**Configuration:** This lint has the following configuration variables:
+
+* `cyclomatic-complexity-threshold: u64`: The maximum cyclomatic complexity a function can have (defaults to `25`).
 
 # `deprecated_semver`
 
@@ -753,6 +776,26 @@ for k in map.keys() { .. }
 **Known problems:** Hopefully none.
 
 **Example:** `if a == b { .. } else if a == b { .. }`
+
+# `indexing_slicing`
+
+**Default level:** Allow
+
+**What it does:** Check for usage of indexing or slicing.
+
+**Why is this bad?** Usually, this can be safely allowed. However,
+in some domains such as kernel development, a panic can cause the
+whole operating system to crash.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+
+```
+...
+x[2];
+&x[0..2];
+```
 
 # `ineffective_bit_mask`
 
@@ -1333,6 +1376,7 @@ the program, but you shouldn't rely on that anyway.
 let x = [1,2,3,4];
 ...
 x[9];
+&x[2..9];
 ```
 
 # `overflow_check_conditional`
@@ -1742,6 +1786,28 @@ if bar { // this is the `else` block of the previous `if`, but should it be?
 
 **Example:** `(0, 0).0 = 1`
 
+# `too_many_arguments`
+
+**Default level:** Warn
+
+**What it does:** Check for functions with too many parameters.
+
+**Why is this bad?** Functions with lots of parameters are considered bad style and reduce
+readability (“what does the 5th parameter means?”). Consider grouping some parameters into a
+new type.
+
+**Known problems:** None.
+
+**Example:**
+
+```
+fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .. }
+```
+
+**Configuration:** This lint has the following configuration variables:
+
+* `too-many-arguments-threshold: u64`: The maximum number of argument a function or method can have (defaults to `7`).
+
 # `toplevel_ref_arg`
 
 **Default level:** Warn
@@ -1780,6 +1846,10 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** None
 
 **Example:** `struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }`
+
+**Configuration:** This lint has the following configuration variables:
+
+* `type-complexity-threshold: u64`: The maximum complexity a type can have (defaults to `250`).
 
 # `unicode_not_nfc`
 
