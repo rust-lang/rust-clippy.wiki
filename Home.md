@@ -59,6 +59,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`let_unit_value`](#let_unit_value)
 [`linkedlist`](#linkedlist)
 [`manual_swap`](#manual_swap)
+[`many_single_char_names`](#many_single_char_names)
 [`map_clone`](#map_clone)
 [`map_entry`](#map_entry)
 [`match_bool`](#match_bool)
@@ -94,11 +95,10 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`reverse_range_loop`](#reverse_range_loop)
 [`search_is_some`](#search_is_some)
 [`should_implement_trait`](#should_implement_trait)
+[`similar_names`](#similar_names)
 [`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
-[`str_to_string`](#str_to_string)
 [`string_lit_as_bytes`](#string_lit_as_bytes)
-[`string_to_string`](#string_to_string)
 [`suspicious_assignment_formatting`](#suspicious_assignment_formatting)
 [`suspicious_else_formatting`](#suspicious_else_formatting)
 [`temporary_assignment`](#temporary_assignment)
@@ -109,8 +109,6 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unit_cmp`](#unit_cmp)
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
 [`unneeded_field_pattern`](#unneeded_field_pattern)
-[`unstable_as_mut_slice`](#unstable_as_mut_slice)
-[`unstable_as_slice`](#unstable_as_slice)
 [`unused_collect`](#unused_collect)
 [`unused_label`](#unused_label)
 [`unused_lifetimes`](#unused_lifetimes)
@@ -146,6 +144,13 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unicode_not_nfc`](#unicode_not_nfc)
 [`use_debug`](#use_debug)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
+
+**Those lints are deprecated**:
+
+[`str_to_string`](#str_to_string)
+[`string_to_string`](#string_to_string)
+[`unstable_as_mut_slice`](#unstable_as_mut_slice)
+[`unstable_as_slice`](#unstable_as_slice)
 
 # A word of warning
 
@@ -969,6 +974,22 @@ b = a;
 a = t;
 ```
 
+# `many_single_char_names`
+
+**Default level:** Warn
+
+**What it does:** This lint warns about having too many variables whose name consists of a single character
+
+**Why is this bad?** It's hard to memorize what a variable means without a descriptive name.
+
+**Known problems:** None?
+
+**Example:** let (a, b, c, d, e, f, g) = (...);
+
+**Configuration:** This lint has the following configuration variables:
+
+* `single-char-binding-names-threshold: u64`: The maximum number of single char bindings a scope may have (defaults to `5`).
+
 # `map_clone`
 
 **Default level:** Warn
@@ -1235,7 +1256,7 @@ impl Foo {
 **What it does:** This lints about type with a `fn new() -> Self` method and no `Default`
 implementation.
 
-**Why is this bad?** User might expect to be able to use `Default` is the type can be
+**Why is this bad?** User might expect to be able to use `Default` as the type can be
 constructed without arguments.
 
 **Known problems:** Hopefully none.
@@ -1610,6 +1631,18 @@ impl X {
 }
 ```
 
+# `similar_names`
+
+**Default level:** Warn
+
+**What it does:** This lint warns about names that are very similar and thus confusing
+
+**Why is this bad?** It's hard to distinguish between names that differ only by a single character
+
+**Known problems:** None?
+
+**Example:** `checked_exp` and `checked_expr`
+
 # `single_char_pattern`
 
 **Default level:** Warn
@@ -1660,15 +1693,13 @@ match x {
 
 # `str_to_string`
 
-**Default level:** Warn
+**Default level:** Deprecated
 
-**What it does:** This lint checks for `.to_string()` method calls on values of type `&str`.
+**What it does:** Nothing. This lint has been deprecated.
 
-**Why is this bad?** This uses the whole formatting machinery just to clone a string. Using `.to_owned()` is lighter on resources. You can also consider using a [`Cow<'a, str>`](http://doc.rust-lang.org/std/borrow/enum.Cow.html) instead in some cases.
-
-**Known problems:** None
-
-**Example:** `s.to_string()` where `s: &str`
+**Deprecation reason:** This used to check for `.to_string()` method calls on values
+of type `&str`. This is not unidiomatic and with specialization coming, `to_string` could be
+specialized to be as efficient as `to_owned`.
 
 # `string_add`
 
@@ -1723,16 +1754,13 @@ let bs = "a byte string".as_bytes();
 
 # `string_to_string`
 
-**Default level:** Warn
+**Default level:** Deprecated
 
-**What it does:** This lint checks for `.to_string()` method calls on values of type `String`.
+**What it does:** Nothing. This lint has been deprecated.
 
-**Why is this bad?** This is an non-efficient way to clone a `String`, `.clone()` should be used
-instead. `String` implements `ToString` mostly for generics.
-
-**Known problems:** None
-
-**Example:** `s.to_string()` where `s: String`
+**Deprecation reason:** This used to check for `.to_string()` method calls on values
+of type `String`. This is not unidiomatic and with specialization coming, `to_string` could be
+specialized to be as efficient as `clone`.
 
 # `suspicious_assignment_formatting`
 
@@ -1901,27 +1929,21 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 
 # `unstable_as_mut_slice`
 
-**Default level:** Warn
+**Default level:** Deprecated
 
-**What it does:** This lint checks for usage of the `as_mut_slice(..)` function, which is unstable.
+**What it does:** Nothing. This lint has been deprecated.
 
-**Why is this bad?** Using this function doesn't make your code better, but it will preclude it from building with stable Rust.
-
-**Known problems:** None.
-
-**Example:** `x.as_mut_slice(..)`
+**Deprecation reason:** This used to check for `Vec::as_mut_slice`, which was unstable with good
+stable alternatives. `Vec::as_mut_slice` has now been stabilized.
 
 # `unstable_as_slice`
 
-**Default level:** Warn
+**Default level:** Deprecated
 
-**What it does:** This lint checks for usage of the `as_slice(..)` function, which is unstable.
+**What it does:** Nothing. This lint has been deprecated.
 
-**Why is this bad?** Using this function doesn't make your code better, but it will preclude it from building with stable Rust.
-
-**Known problems:** None.
-
-**Example:** `x.as_slice(..)`
+**Deprecation reason:** This used to check for `Vec::as_slice`, which was unstable with good
+stable alternatives. `Vec::as_slice` has now been stabilized.
 
 # `unused_collect`
 
