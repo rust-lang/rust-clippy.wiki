@@ -27,9 +27,11 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`clone_on_copy`](#clone_on_copy)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
+[`crosspointer_transmute`](#crosspointer_transmute)
 [`cyclomatic_complexity`](#cyclomatic_complexity)
 [`deprecated_semver`](#deprecated_semver)
 [`derive_hash_xor_eq`](#derive_hash_xor_eq)
+[`doc_markdown`](#doc_markdown)
 [`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
@@ -58,6 +60,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`let_and_return`](#let_and_return)
 [`let_unit_value`](#let_unit_value)
 [`linkedlist`](#linkedlist)
+[`logic_bug`](#logic_bug)
 [`manual_swap`](#manual_swap)
 [`many_single_char_names`](#many_single_char_names)
 [`map_clone`](#map_clone)
@@ -104,6 +107,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`temporary_assignment`](#temporary_assignment)
 [`too_many_arguments`](#too_many_arguments)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
+[`transmute_ptr_to_ref`](#transmute_ptr_to_ref)
 [`trivial_regex`](#trivial_regex)
 [`type_complexity`](#type_complexity)
 [`unit_cmp`](#unit_cmp)
@@ -132,6 +136,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`mut_mut`](#mut_mut)
 [`mutex_integer`](#mutex_integer)
 [`non_ascii_literal`](#non_ascii_literal)
+[`nonminimal_bool`](#nonminimal_bool)
 [`option_unwrap_used`](#option_unwrap_used)
 [`print_stdout`](#print_stdout)
 [`result_unwrap_used`](#result_unwrap_used)
@@ -206,7 +211,7 @@ b = a;
 The formula for detecting if an expression of the type  `_ <bit_op> m <cmp_op> c` (where `<bit_op>`
 is one of {`&`, `|`} and `<cmp_op>` is one of {`!=`, `>=`, `>`, `!=`, `>=`, `>`}) can be determined from the following table:
 
-|Comparison  |Bit-Op|Example     |is always|Formula               |
+|Comparison  |Bit Op|Example     |is always|Formula               |
 |------------|------|------------|---------|----------------------|
 |`==` or `!=`| `&`  |`x & 2 == 3`|`false`  |`c & m != c`          |
 |`<`  or `>=`| `&`  |`x & 2 < 3` |`true`   |`m < c`               |
@@ -454,6 +459,18 @@ using the `clone` method on a concrete type.
 
 **Example:** `if x { if y { .. } }`
 
+# `crosspointer_transmute`
+
+**Default level:** Warn
+
+**What it does:*** This lint checks for transmutes between a type `T` and `*T`.
+
+**Why is this bad?** It's easy to mistakenly transmute between a type and a pointer to that type.
+
+**Known problems:** None.
+
+**Example:** `core::intrinsics::transmute(t)` where the result type is the same as `*t` or `&t`'s.
+
 # `cyclomatic_complexity`
 
 **Default level:** Warn
@@ -495,7 +512,7 @@ explicitly.
 
 **Why is this bad?** The implementation of these traits must agree (for example for use with
 `HashMap`) so it’s probably a bad idea to use a default-generated `Hash` implementation  with
-an explicitely defined `PartialEq`. In particular, the following must hold for any type:
+an explicitly defined `PartialEq`. In particular, the following must hold for any type:
 
 ```rust
 k1 == k2 ⇒ hash(k1) == hash(k2)
@@ -511,6 +528,26 @@ struct Foo;
 impl PartialEq for Foo {
     ..
 }
+```
+
+# `doc_markdown`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for the presence of `_`, `::` or camel-case words outside
+ticks in documentation.
+
+**Why is this bad?** *Rustdoc* supports markdown formatting, `_`, `::` and camel-case probably
+indicates some code which should be included between ticks. `_` can also be used for empasis in
+markdown, this lint tries to consider that.
+
+**Known problems:** Lots of bad docs won’t be fixed, what the lint checks for is limited.
+
+**Examples:**
+```rust
+/// Do something with the foo_bar parameter. See also that::other::module::foo.
+// ^ `foo_bar` and `that::other::module::foo` should be ticked.
+fn doit(foo_bar) { .. }
 ```
 
 # `drop_ref`
@@ -808,7 +845,7 @@ x[2];
 
 **What it does:** This lint checks for bit masks in comparisons which can be removed without changing the outcome. The basic structure can be seen in the following table:
 
-|Comparison|Bit-Op   |Example    |equals |
+|Comparison| Bit Op  |Example    |equals |
 |----------|---------|-----------|-------|
 |`>` / `<=`|`|` / `^`|`x | 2 > 3`|`x > 3`|
 |`<` / `>=`|`|` / `^`|`x ^ 1 < 4`|`x < 4`|
@@ -956,6 +993,18 @@ impl X {
 
 **Example:** `let x = LinkedList::new();`
 
+# `logic_bug`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for boolean expressions that contain terminals that can be eliminated
+
+**Why is this bad?** This is most likely a logic bug
+
+**Known problems:** Ignores short circuiting behavior
+
+**Example:** The `b` in `if a && b || a` is unnecessary because the expression is equivalent to `if a`
+
 # `manual_swap`
 
 **Default level:** Warn
@@ -1093,7 +1142,9 @@ match x {
 
 **What it does:** This lint checks for `match` with identical arm bodies.
 
-**Why is this bad?** This is probably a copy & paste error.
+**Why is this bad?** This is probably a copy & paste error. If arm bodies are the same on
+purpose, you can factor them
+[using `|`](https://doc.rust-lang.org/book/patterns.html#multiple-patterns).
 
 **Known problems:** Hopefully none.
 
@@ -1102,7 +1153,7 @@ match x {
 match foo {
     Bar => bar(),
     Quz => quz(),
-    Baz => bar(), // <= oups
+    Baz => bar(), // <= oops
 }
 ```
 
@@ -1296,6 +1347,18 @@ impl Foo {
 **Known problems:** None
 
 **Example:** `let x = "Hä?"`
+
+# `nonminimal_bool`
+
+**Default level:** Allow
+
+**What it does:** This lint checks for boolean expressions that can be written more concisely
+
+**Why is this bad?** Readability of boolean expressions suffers from unnecesessary duplication
+
+**Known problems:** Ignores short circuting behavior of `||` and `&&`. Ignores `|`, `&` and `^`.
+
+**Example:** `if a && true` should be `if a` and `!(a == b)` should be `a != b`
 
 # `nonsensical_open_options`
 
@@ -1849,6 +1912,23 @@ For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type 
 **Known problems:** If the argument is dereferenced within the function, removing the `ref` will lead to errors. This can be fixed by removing the dereferences, e.g. changing `*x` to `x` within the function.
 
 **Example:** `fn foo(ref x: u8) -> bool { .. }`
+
+# `transmute_ptr_to_ref`
+
+**Default level:** Warn
+
+**What it does:*** This lint checks for transmutes from a pointer to a reference.
+
+**Why is this bad?** This can always be rewritten with `&` and `*`.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let _: &T = std::mem::transmute(p); // where p: *const T
+// can be written:
+let _: &T = &*p;
+```
 
 # `trivial_regex`
 
