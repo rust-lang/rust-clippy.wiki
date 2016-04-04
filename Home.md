@@ -53,6 +53,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
+[`invalid_upcast_comparisons`](#invalid_upcast_comparisons)
 [`items_after_statements`](#items_after_statements)
 [`iter_next_loop`](#iter_next_loop)
 [`len_without_is_empty`](#len_without_is_empty)
@@ -550,6 +551,10 @@ markdown, this lint tries to consider that.
 fn doit(foo_bar) { .. }
 ```
 
+**Configuration:** This lint has the following configuration variables:
+
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB"]`).
+
 # `drop_ref`
 
 **Default level:** Warn
@@ -885,6 +890,18 @@ fn not_quite_hot_code(..) { ... }
 **Known problems:** None.
 
 **Example:** `Regex::new("|")`
+
+# `invalid_upcast_comparisons`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for comparisons where the relation is always either true or false, but where one side has been upcast so that the comparison is necessary. Only integer types are checked.
+
+**Why is this bad?** An expression like `let x : u8 = ...; (x as u32) > 300` will mistakenly imply that it is possible for `x` to be outside the range of `u8`.
+
+**Known problems:** None
+
+**Example:** `let x : u8 = ...; (x as u32) > 300`
 
 # `items_after_statements`
 
