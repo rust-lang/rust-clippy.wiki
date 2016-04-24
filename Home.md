@@ -48,13 +48,11 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`for_loop_over_option`](#for_loop_over_option)
 [`for_loop_over_result`](#for_loop_over_result)
 [`identity_op`](#identity_op)
-[`if_not_else`](#if_not_else)
 [`if_same_then_else`](#if_same_then_else)
 [`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
 [`invalid_upcast_comparisons`](#invalid_upcast_comparisons)
-[`items_after_statements`](#items_after_statements)
 [`iter_next_loop`](#iter_next_loop)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
@@ -78,6 +76,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`needless_range_loop`](#needless_range_loop)
 [`needless_return`](#needless_return)
 [`needless_update`](#needless_update)
+[`neg_multiply`](#neg_multiply)
 [`new_ret_no_self`](#new_ret_no_self)
 [`new_without_default`](#new_without_default)
 [`no_effect`](#no_effect)
@@ -106,6 +105,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`suspicious_assignment_formatting`](#suspicious_assignment_formatting)
 [`suspicious_else_formatting`](#suspicious_else_formatting)
 [`temporary_assignment`](#temporary_assignment)
+[`temporary_cstring_as_ptr`](#temporary_cstring_as_ptr)
 [`too_many_arguments`](#too_many_arguments)
 [`toplevel_ref_arg`](#toplevel_ref_arg)
 [`transmute_ptr_to_ref`](#transmute_ptr_to_ref)
@@ -114,6 +114,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unit_cmp`](#unit_cmp)
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
 [`unneeded_field_pattern`](#unneeded_field_pattern)
+[`unsafe_removed_from_name`](#unsafe_removed_from_name)
 [`unused_collect`](#unused_collect)
 [`unused_label`](#unused_label)
 [`unused_lifetimes`](#unused_lifetimes)
@@ -133,7 +134,10 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
 [`enum_glob_use`](#enum_glob_use)
+[`if_not_else`](#if_not_else)
 [`indexing_slicing`](#indexing_slicing)
+[`items_after_statements`](#items_after_statements)
+[`mem_forget`](#mem_forget)
 [`mut_mut`](#mut_mut)
 [`mutex_integer`](#mutex_integer)
 [`non_ascii_literal`](#non_ascii_literal)
@@ -553,7 +557,7 @@ fn doit(foo_bar) { .. }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB"]`).
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "GitHub"]`).
 
 # `drop_ref`
 
@@ -788,7 +792,7 @@ for k in map.keys() { .. }
 
 # `if_not_else`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** Warns on the use of `!` or `!=` in an if condition with an else branch
 
@@ -905,7 +909,7 @@ fn not_quite_hot_code(..) { ... }
 
 # `items_after_statements`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** This lints checks for items declared after some statement in a block
 
@@ -978,7 +982,7 @@ impl X {
 
 **Why is this bad?** It is just extraneous code. Remove it to make your code more rusty.
 
-**Known problems:** None
+**Known problems:** Following this lint's advice may currently run afoul of Rust issue [#31439](https://github.com/rust-lang/rust/issues/31439), so if you get lifetime errors, please roll back the change until that issue is fixed.
 
 **Example:** `{ let x = ..; x }`
 
@@ -1174,6 +1178,18 @@ match foo {
 }
 ```
 
+# `mem_forget`
+
+**Default level:** Allow
+
+**What it does:** This lint checks for usage of `std::mem::forget(t)` where `t` is `Drop`.
+
+**Why is this bad?** `std::mem::forget(t)` prevents `t` from running its destructor, possibly causing leaks
+
+**Known problems:** None.
+
+**Example:** `mem::forget(Rc::new(55)))`
+
 # `min_max`
 
 **Default level:** Warn
@@ -1283,7 +1299,7 @@ for i in 0..vec.len() {
 
 **Why is this bad?** Removing the `return` and semicolon will make the code more rusty.
 
-**Known problems:** None
+**Known problems:** Following this lint's advice may currently run afoul of Rust issue [#31439](https://github.com/rust-lang/rust/issues/31439), so if you get lifetime errors, please roll back the change until that issue is fixed.
 
 **Example:** `fn foo(x: usize) { return x; }`
 
@@ -1298,6 +1314,18 @@ for i in 0..vec.len() {
 **Known problems:** None.
 
 **Example:** `Point { x: 1, y: 0, ..zero_point }`
+
+# `neg_multiply`
+
+**Default level:** Warn
+
+**What it does:** Checks for multiplication by -1 as a form of negation.
+
+**Why is this bad?** It's more readable to just negate.
+
+**Known problems:** This only catches integers (for now)
+
+**Example:** `x * -1`
 
 # `new_ret_no_self`
 
@@ -1321,10 +1349,13 @@ impl Foo {
 
 **Default level:** Warn
 
-**What it does:** This lints about type with a `fn new() -> Self` method and no `Default`
-implementation.
+**What it does:** This lints about type with a `fn new() -> Self` method
+and no implementation of
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
 
-**Why is this bad?** User might expect to be able to use `Default` as the type can be
+**Why is this bad?** User might expect to be able to use
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
+as the type can be
 constructed without arguments.
 
 **Known problems:** Hopefully none.
@@ -1340,6 +1371,21 @@ impl Foo {
     }
 }
 ```
+
+Instead, use:
+
+```rust
+struct Foo;
+
+impl Default for Foo {
+    fn default() -> Self {
+        Foo
+    }
+}
+```
+
+You can also have `new()` call `Default::default()`
+
 
 # `no_effect`
 
@@ -1894,6 +1940,32 @@ if bar { // this is the `else` block of the previous `if`, but should it be?
 
 **Example:** `(0, 0).0 = 1`
 
+# `temporary_cstring_as_ptr`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for getting the inner pointer of a temporary `CString`.
+
+**Why is this bad?** The inner pointer of a `CString` is only valid as long as the `CString` is
+alive.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+let c_str = CString::new("foo").unwrap().as_ptr();
+unsafe {
+call_some_ffi_func(c_str);
+}
+```
+Here `c_str` point to a freed address. The correct use would be:
+```rust,ignore
+let c_str = CString::new("foo").unwrap();
+unsafe {
+call_some_ffi_func(c_str.as_ptr());
+}
+```
+
 # `too_many_arguments`
 
 **Default level:** Warn
@@ -2023,6 +2095,24 @@ let _: &T = &*p;
 **Known problems:** None.
 
 **Example:** `let { a: _, b: ref b, c: _ } = ..`
+
+# `unsafe_removed_from_name`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for imports that remove "unsafe" from an item's name
+
+**Why is this bad?** Renaming makes it less clear which traits and structures are unsafe.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+use std::cell::{UnsafeCell as TotallySafeCell};
+
+extern crate crossbeam;
+use crossbeam::{spawn_unsafe as spawn};
+```
 
 # `unstable_as_mut_slice`
 
