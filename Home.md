@@ -72,6 +72,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`modulo_one`](#modulo_one)
 [`mutex_atomic`](#mutex_atomic)
 [`needless_bool`](#needless_bool)
+[`needless_borrow`](#needless_borrow)
 [`needless_lifetimes`](#needless_lifetimes)
 [`needless_range_loop`](#needless_range_loop)
 [`needless_return`](#needless_return)
@@ -98,7 +99,6 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`reverse_range_loop`](#reverse_range_loop)
 [`search_is_some`](#search_is_some)
 [`should_implement_trait`](#should_implement_trait)
-[`similar_names`](#similar_names)
 [`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
 [`string_lit_as_bytes`](#string_lit_as_bytes)
@@ -148,6 +148,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`shadow_reuse`](#shadow_reuse)
 [`shadow_same`](#shadow_same)
 [`shadow_unrelated`](#shadow_unrelated)
+[`similar_names`](#similar_names)
 [`single_match_else`](#single_match_else)
 [`string_add`](#string_add)
 [`string_add_assign`](#string_add_assign)
@@ -1262,6 +1263,18 @@ match foo {
 
 **Example:** `if x { false } else { true }`
 
+# `needless_borrow`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for address of operations (`&`) that are going to be dereferenced immediately by the compiler
+
+**Why is this bad?** Suggests that the receiver of the expression borrows the expression
+
+**Known problems:**
+
+**Example:** `let x: &i32 = &&&&&&5;`
+
 # `needless_lifetimes`
 
 **Default level:** Warn
@@ -1759,7 +1772,7 @@ impl X {
 
 # `similar_names`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** This lint warns about names that are very similar and thus confusing
 
