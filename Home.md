@@ -14,6 +14,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`absurd_extreme_comparisons`](#absurd_extreme_comparisons)
 [`almost_swapped`](#almost_swapped)
 [`approx_constant`](#approx_constant)
+[`assign_op_pattern`](#assign_op_pattern)
 [`bad_bit_mask`](#bad_bit_mask)
 [`blacklisted_name`](#blacklisted_name)
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
@@ -52,7 +53,6 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
-[`invalid_upcast_comparisons`](#invalid_upcast_comparisons)
 [`iter_next_loop`](#iter_next_loop)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
@@ -80,6 +80,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`neg_multiply`](#neg_multiply)
 [`new_ret_no_self`](#new_ret_no_self)
 [`new_without_default`](#new_without_default)
+[`new_without_default_derive`](#new_without_default_derive)
 [`no_effect`](#no_effect)
 [`nonsensical_open_options`](#nonsensical_open_options)
 [`ok_expect`](#ok_expect)
@@ -113,12 +114,12 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`type_complexity`](#type_complexity)
 [`unit_cmp`](#unit_cmp)
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
+[`unnecessary_operation`](#unnecessary_operation)
 [`unneeded_field_pattern`](#unneeded_field_pattern)
 [`unsafe_removed_from_name`](#unsafe_removed_from_name)
 [`unused_collect`](#unused_collect)
 [`unused_label`](#unused_label)
 [`unused_lifetimes`](#unused_lifetimes)
-[`used_underscore_binding`](#used_underscore_binding)
 [`useless_format`](#useless_format)
 [`useless_transmute`](#useless_transmute)
 [`useless_vec`](#useless_vec)
@@ -136,6 +137,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`enum_glob_use`](#enum_glob_use)
 [`if_not_else`](#if_not_else)
 [`indexing_slicing`](#indexing_slicing)
+[`invalid_upcast_comparisons`](#invalid_upcast_comparisons)
 [`items_after_statements`](#items_after_statements)
 [`mem_forget`](#mem_forget)
 [`mut_mut`](#mut_mut)
@@ -154,6 +156,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`string_add_assign`](#string_add_assign)
 [`unicode_not_nfc`](#unicode_not_nfc)
 [`use_debug`](#use_debug)
+[`used_underscore_binding`](#used_underscore_binding)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
 
 **Those lints are deprecated**:
@@ -207,6 +210,24 @@ b = a;
 **Known problems:** If you happen to have a value that is within 1/8192 of a known constant, but is not *and should not* be the same, this lint will report your value anyway. We have not yet noticed any false positives in code we tested clippy with (this includes servo), but YMMV.
 
 **Example:** `let x = 3.14;`
+
+# `assign_op_pattern`
+
+**Default level:** Warn
+
+**What it does:** Check for `a = a op b` or `a = b commutative_op a` patterns
+
+**Why is this bad?** These can be written as the shorter `a op= b`
+
+**Known problems:** While forbidden by the spec, `OpAssign` traits may have implementations that differ from the regular `Op` impl
+
+**Example:**
+
+```
+let mut a = 5;
+...
+a = a + b;
+```
 
 # `bad_bit_mask`
 
@@ -898,13 +919,13 @@ fn not_quite_hot_code(..) { ... }
 
 # `invalid_upcast_comparisons`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** This lint checks for comparisons where the relation is always either true or false, but where one side has been upcast so that the comparison is necessary. Only integer types are checked.
 
 **Why is this bad?** An expression like `let x : u8 = ...; (x as u32) > 300` will mistakenly imply that it is possible for `x` to be outside the range of `u8`.
 
-**Known problems:** None
+**Known problems:** https://github.com/Manishearth/rust-clippy/issues/886
 
 **Example:** `let x : u8 = ...; (x as u32) > 300`
 
@@ -1376,6 +1397,47 @@ constructed without arguments.
 **Example:**
 
 ```rust,ignore
+struct Foo(Bar);
+
+impl Foo {
+    fn new() -> Self {
+        Foo(Bar::new())
+    }
+}
+```
+
+Instead, use:
+
+```rust
+struct Foo(Bar);
+
+impl Default for Foo {
+    fn default() -> Self {
+        Foo(Bar::new())
+    }
+}
+```
+
+You can also have `new()` call `Default::default()`
+
+# `new_without_default_derive`
+
+**Default level:** Warn
+
+**What it does:** This lints about type with a `fn new() -> Self` method
+and no implementation of
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
+
+**Why is this bad?** User might expect to be able to use
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
+as the type can be
+constructed without arguments.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+
+```rust,ignore
 struct Foo;
 
 impl Foo {
@@ -1385,20 +1447,7 @@ impl Foo {
 }
 ```
 
-Instead, use:
-
-```rust
-struct Foo;
-
-impl Default for Foo {
-    fn default() -> Self {
-        Foo
-    }
-}
-```
-
-You can also have `new()` call `Default::default()`
-
+Just prepend `#[derive(Default)]` before the `struct` definition
 
 # `no_effect`
 
@@ -1986,7 +2035,7 @@ call_some_ffi_func(c_str.as_ptr());
 **What it does:** Check for functions with too many parameters.
 
 **Why is this bad?** Functions with lots of parameters are considered bad style and reduce
-readability (“what does the 5th parameter means?”). Consider grouping some parameters into a
+readability (“what does the 5th parameter mean?”). Consider grouping some parameters into a
 new type.
 
 **Known problems:** None.
@@ -2097,6 +2146,18 @@ let _: &T = &*p;
 
 **Example** `my_vec.push(&mut value)`
 
+# `unnecessary_operation`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for expression statements that can be reduced to a sub-expression
+
+**Why is this bad?** Expressions by themselves often have no side-effects. Having such expressions reduces redability.
+
+**Known problems:** None.
+
+**Example:** `compute_array()[0];`
+
 # `unneeded_field_pattern`
 
 **Default level:** Warn
@@ -2201,14 +2262,15 @@ should not be used in in user-facing output.
 
 # `used_underscore_binding`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** This lint checks for the use of bindings with a single leading underscore
 
 **Why is this bad?** A single leading underscore is usually used to indicate that a binding
 will not be used. Using such a binding breaks this expectation.
 
-**Known problems:** None
+**Known problems:** The lint does not work properly with desugaring and macro, it has been
+allowed in the mean time.
 
 **Example**:
 ```
