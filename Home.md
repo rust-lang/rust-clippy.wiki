@@ -909,7 +909,8 @@ fn not_quite_hot_code(..) { ... }
 
 **Default level:** Deny
 
-**What it does:** This lint checks `Regex::new(_)` invocations for correct regex syntax.
+**What it does:** This lint checks [regex] creation (with `Regex::new`, `RegexBuilder::new` or
+`RegexSet::new`) for correct regex syntax.
 
 **Why is this bad?** This will lead to a runtime panic.
 
@@ -2085,7 +2086,8 @@ let _: &T = &*p;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `Regex::new(_)` invocations with trivial regex.
+**What it does:** This lint checks for trivial [regex] creation (with `Regex::new`,
+`RegexBuilder::new` or `RegexSet::new`).
 
 **Why is this bad?** This can likely be replaced by `==` or `str::starts_with`,
 `str::ends_with` or `std::contains` or other `str` methods.
@@ -2093,6 +2095,8 @@ let _: &T = &*p;
 **Known problems:** None.
 
 **Example:** `Regex::new("^foobar")`
+
+[regex]: https://crates.io/crates/regex
 
 # `type_complexity`
 
