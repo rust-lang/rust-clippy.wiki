@@ -22,7 +22,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`bool_comparison`](#bool_comparison)
 [`box_vec`](#box_vec)
 [`boxed_local`](#boxed_local)
-[`char_lit_as_u`](#char_lit_as_u)
+[`char_lit_as_u8`](#char_lit_as_u8)
 [`chars_next_cmp`](#chars_next_cmp)
 [`clone_double_ref`](#clone_double_ref)
 [`clone_on_copy`](#clone_on_copy)
@@ -389,7 +389,7 @@ Basically, this warns on casting any integer with 32 or more bits to `f32` or an
 
 **Example:** `let y : i8 = -1; y as u64` will return 18446744073709551615
 
-# `char_lit_as_u`
+# `char_lit_as_u8`
 
 **Default level:** Warn
 
