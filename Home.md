@@ -54,6 +54,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
 [`iter_next_loop`](#iter_next_loop)
+[`iter_nth`](#iter_nth)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
 [`let_and_return`](#let_and_return)
@@ -121,6 +122,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unused_label`](#unused_label)
 [`unused_lifetimes`](#unused_lifetimes)
 [`useless_format`](#useless_format)
+[`useless_let_if_seq`](#useless_let_if_seq)
 [`useless_transmute`](#useless_transmute)
 [`useless_vec`](#useless_vec)
 [`while_let_loop`](#while_let_loop)
@@ -154,6 +156,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`single_match_else`](#single_match_else)
 [`string_add`](#string_add)
 [`string_add_assign`](#string_add_assign)
+[`stutter`](#stutter)
 [`unicode_not_nfc`](#unicode_not_nfc)
 [`use_debug`](#use_debug)
 [`used_underscore_binding`](#used_underscore_binding)
@@ -504,7 +507,8 @@ using the `clone` method on a concrete type.
 
 **What it does:** This lint checks for methods with high cyclomatic complexity
 
-**Why is this bad?** Methods of high cyclomatic complexity tend to be badly readable. Also LLVM will usually optimize small methods better.
+**Why is this bad?** Methods of high cyclomatic complexity tend to be badly readable. Also LLVM
+will usually optimize small methods better.
 
 **Known problems:** Sometimes it's hard to find a way to reduce the complexity
 
@@ -579,7 +583,7 @@ fn doit(foo_bar) { .. }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "GitHub"]`).
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "GitHub", "NaN", "GPLv2", "GPLv3"]`).
 
 # `drop_ref`
 
@@ -967,6 +971,30 @@ fn main() {
 **Known problems:** None
 
 **Example:** `for x in y.next() { .. }`
+
+# `iter_nth`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for use of `.iter().nth()` (and the related
+`.iter_mut().nth()`) on standard library types with O(1) element access.
+
+**Why is this bad?** `.get()` and `.get_mut()` are more efficient and more readable.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let some_vec = vec![0, 1, 2, 3];
+let bad_vec = some_vec.iter().nth(3);
+let bad_slice = &some_vec[..].iter().nth(3);
+```
+The correct use would be:
+```rust
+let some_vec = vec![0, 1, 2, 3];
+let bad_vec = some_vec.get(3);
+let bad_slice = &some_vec[..].get(3);
+```
 
 # `len_without_is_empty`
 
@@ -1951,6 +1979,18 @@ let bs = "a byte string".as_bytes();
 of type `String`. This is not unidiomatic and with specialization coming, `to_string` could be
 specialized to be as efficient as `clone`.
 
+# `stutter`
+
+**Default level:** Allow
+
+**What it does:** Warns on type names that are prefixed or suffixed by the containing module's name
+
+**Why is this bad?** It requires the user to type the module name twice
+
+**Known problems:** None
+
+**Example:** mod cake { struct BlackForestCake; }
+
 # `suspicious_assignment_formatting`
 
 **Default level:** Warn
@@ -2297,6 +2337,50 @@ or `foo.to_owned()` is `foo: &str`.
 **Known problems:** None.
 
 **Examples:** `format!("foo")` and `format!("{}", foo)`
+
+# `useless_let_if_seq`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for variable declarations immediately followed by a
+conditional affectation.
+
+**Why is this bad?** This is not idiomatic Rust.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+let foo;
+
+if bar() {
+    foo = 42;
+} else {
+    foo = 0;
+}
+
+let mut baz = None;
+
+if bar() {
+    baz = Some(42);
+}
+```
+
+should be written
+
+```rust,ignore
+let foo = if bar() {
+    42;
+} else {
+    0;
+};
+
+let baz = if bar() {
+    Some(42);
+} else {
+    None
+};
+```
 
 # `useless_transmute`
 
