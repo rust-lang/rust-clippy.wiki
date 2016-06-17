@@ -132,13 +132,16 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 **Those lints are Allow by default**:
 
+[`assign_ops`](#assign_ops)
 [`cast_possible_truncation`](#cast_possible_truncation)
 [`cast_possible_wrap`](#cast_possible_wrap)
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
 [`enum_glob_use`](#enum_glob_use)
+[`float_arithmetic`](#float_arithmetic)
 [`if_not_else`](#if_not_else)
 [`indexing_slicing`](#indexing_slicing)
+[`integer_arithmetic`](#integer_arithmetic)
 [`invalid_upcast_comparisons`](#invalid_upcast_comparisons)
 [`items_after_statements`](#items_after_statements)
 [`mem_forget`](#mem_forget)
@@ -230,6 +233,22 @@ b = a;
 let mut a = 5;
 ...
 a = a + b;
+```
+
+# `assign_ops`
+
+**Default level:** Allow
+
+**What it does:** This lint checks for `+=` operations and similar
+
+**Why is this bad?** Projects with many developers from languages without those operations
+                     may find them unreadable and not worth their weight
+
+**Known problems:** Types implementing `OpAssign` don't necessarily implement `Op`
+
+**Example:**
+```
+a += 1;
 ```
 
 # `bad_bit_mask`
@@ -747,6 +766,22 @@ impl Clone for Foo {
 
 **Example:** `iter.filter(|x| x == 0).next()`
 
+# `float_arithmetic`
+
+**Default level:** Allow
+
+**What it does:** This lint checks for float arithmetic
+
+**Why is this bad?** For some embedded systems or kernel development, it
+can be useful to rule out floating-point numbers
+
+**Known problems:** None
+
+**Example:**
+```
+a + 1.0
+```
+
 # `float_cmp`
 
 **Default level:** Warn
@@ -907,6 +942,23 @@ As a rule of thumb, before slapping `#[inline(always)]` on a function, measure i
 ```
 #[inline(always)]
 fn not_quite_hot_code(..) { ... }
+```
+
+# `integer_arithmetic`
+
+**Default level:** Allow
+
+**What it does:** This lint checks for plain integer arithmetic
+
+**Why is this bad?** This is only checked against overflow in debug builds.
+In some applications one wants explicitly checked, wrapping or saturating
+arithmetic.
+
+**Known problems:** None
+
+**Example:**
+```
+a + 1
 ```
 
 # `invalid_regex`
