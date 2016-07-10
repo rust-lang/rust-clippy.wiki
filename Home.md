@@ -33,6 +33,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`deprecated_semver`](#deprecated_semver)
 [`derive_hash_xor_eq`](#derive_hash_xor_eq)
 [`doc_markdown`](#doc_markdown)
+[`double_neg`](#double_neg)
 [`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
@@ -84,6 +85,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`new_without_default_derive`](#new_without_default_derive)
 [`no_effect`](#no_effect)
 [`nonsensical_open_options`](#nonsensical_open_options)
+[`not_unsafe_ptr_arg_deref`](#not_unsafe_ptr_arg_deref)
 [`ok_expect`](#ok_expect)
 [`option_map_unwrap_or`](#option_map_unwrap_or)
 [`option_map_unwrap_or_else`](#option_map_unwrap_or_else)
@@ -128,6 +130,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`while_let_loop`](#while_let_loop)
 [`while_let_on_iterator`](#while_let_on_iterator)
 [`wrong_self_convention`](#wrong_self_convention)
+[`wrong_transmute`](#wrong_transmute)
 [`zero_divided_by_zero`](#zero_divided_by_zero)
 
 **Those lints are Allow by default**:
@@ -138,6 +141,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
 [`enum_glob_use`](#enum_glob_use)
+[`filter_map`](#filter_map)
 [`float_arithmetic`](#float_arithmetic)
 [`if_not_else`](#if_not_else)
 [`indexing_slicing`](#indexing_slicing)
@@ -221,11 +225,11 @@ b = a;
 
 **Default level:** Warn
 
-**What it does:** Check for `a = a op b` or `a = b commutative_op a` patterns
+**What it does:** Check for `a = a op b` or `a = b commutative_op a` patterns.
 
-**Why is this bad?** These can be written as the shorter `a op= b`
+**Why is this bad?** These can be written as the shorter `a op= b`.
 
-**Known problems:** While forbidden by the spec, `OpAssign` traits may have implementations that differ from the regular `Op` impl
+**Known problems:** While forbidden by the spec, `OpAssign` traits may have implementations that differ from the regular `Op` impl.
 
 **Example:**
 
@@ -239,12 +243,12 @@ a = a + b;
 
 **Default level:** Allow
 
-**What it does:** This lint checks for `+=` operations and similar
+**What it does:** This lint checks for `+=` operations and similar.
 
-**Why is this bad?** Projects with many developers from languages without those operations
-                     may find them unreadable and not worth their weight
+**Why is this bad?** Projects with many developers from languages without those operations may
+find them unreadable and not worth their weight.
 
-**Known problems:** Types implementing `OpAssign` don't necessarily implement `Op`
+**Known problems:** Types implementing `OpAssign` don't necessarily implement `Op`.
 
 **Example:**
 ```
@@ -602,7 +606,19 @@ fn doit(foo_bar) { .. }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "GitHub", "NaN", "GPLv2", "GPLv3"]`).
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "GitHub", "NaN", "GPLv2", "GPLv3", "JavaScript"]`).
+
+# `double_neg`
+
+**Default level:** Warn
+
+**What it does:** This lint detects expressions of the form `--x`
+
+**Why is this bad?** It can mislead C/C++ programmers to think `x` was decremented.
+
+**Known problems:** None.
+
+**Example:** `--x;`
 
 # `drop_ref`
 
@@ -753,6 +769,18 @@ impl Clone for Foo {
 **Known problems:** None.
 
 **Example:** `my_vec.extend(&xs)`
+
+# `filter_map`
+
+**Default level:** Allow
+
+**What it does:** This lint `Warn`s on `_.filter(_).map(_)`, `_.filter(_).flat_map(_)`, `_.filter_map(_).flat_map(_)` and similar.
+
+**Why is this bad?** Readability, this can be written more concisely as a single method call
+
+**Known problems:** Often requires a condition + Option/Iterator creation inside the closure
+
+**Example:** `iter.filter(|x| x == 0).map(|x| x * 2)`
 
 # `filter_next`
 
@@ -1270,7 +1298,8 @@ match x {
 purpose, you can factor them
 [using `|`](https://doc.rust-lang.org/book/patterns.html#multiple-patterns).
 
-**Known problems:** Hopefully none.
+**Known problems:** False positive possible with order dependent `match`
+(see issue [#860](https://github.com/Manishearth/rust-clippy/issues/860)).
 
 **Example:**
 ```rust,ignore
@@ -1278,6 +1307,23 @@ match foo {
     Bar => bar(),
     Quz => quz(),
     Baz => bar(), // <= oops
+}
+```
+
+This should probably be
+```rust,ignore
+match foo {
+    Bar => bar(),
+    Quz => quz(),
+    Baz => baz(), // <= fixed
+}
+```
+
+or if the original code was not a typo:
+```rust,ignore
+match foo {
+    Bar | Baz => bar(), // <= shows the intent better
+    Quz => quz(),
 }
 ```
 
@@ -1470,8 +1516,7 @@ and no implementation of
 
 **Why is this bad?** User might expect to be able to use
 [`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
-as the type can be
-constructed without arguments.
+as the type can be constructed without arguments.
 
 **Known problems:** Hopefully none.
 
@@ -1577,6 +1622,29 @@ Just prepend `#[derive(Default)]` before the `struct` definition
 **Known problems:** None
 
 **Example:** `OpenOptions::new().read(true).truncate(true)`
+
+# `not_unsafe_ptr_arg_deref`
+
+**Default level:** Warn
+
+**What it does:** Check for public functions that dereferences raw pointer arguments but are
+not marked unsafe.
+
+**Why is this bad?** The function should probably be marked `unsafe`, since for an arbitrary
+raw pointer, there is no way of telling for sure if it is valid.
+
+**Known problems:**
+
+* It does not check functions recursively so if the pointer is passed to a private non-
+`unsafe` function which does the dereferencing, the lint won't trigger.
+* It only checks for arguments whose type are raw pointers, not raw pointers got from an
+argument in some other way (`fn foo(bar: &[*const u8])` or `some_argument.get_raw_ptr()`).
+
+**Example:**
+
+```rust
+pub fn foo(x: *const u8) { println!("{}", unsafe { *x }); }
+```
 
 # `ok_expect`
 
@@ -2135,7 +2203,7 @@ new type.
 
 **Example:**
 
-```
+```rust
 fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .. }
 ```
 
@@ -2438,9 +2506,9 @@ let baz = if bar() {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for transmutes to the original type of the object.
+**What it does:** This lint checks for transmutes to the original type of the object and transmutes that could be a cast.
 
-**Why is this bad?** Readability. The code tricks people into thinking that the original value was of some other type.
+**Why is this bad?** Readability. The code tricks people into thinking that something complex is going on
 
 **Known problems:** None.
 
@@ -2530,7 +2598,7 @@ impl X {
 |`is_`  |`&self` or none     |
 |`to_`  |`&self`             |
 
-**Why is this bad?** Consistency breeds readability. If you follow the conventions, your users won't be surprised that they e.g. need to supply a mutable reference to a `as_..` function.
+**Why is this bad?** Consistency breeds readability. If you follow the conventions, your users won't be surprised that they, e.g., need to supply a mutable reference to a `as_..` function.
 
 **Known problems:** None
 
@@ -2541,6 +2609,18 @@ impl X {
     fn as_str(self) -> &str { .. }
 }
 ```
+
+# `wrong_transmute`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for transmutes that can't ever be correct on any architecture
+
+**Why is this bad?** It's basically guaranteed to be undefined behaviour
+
+**Known problems:** When accessing C, users might want to store pointer sized objects in `extradata` arguments to save an allocation.
+
+**Example:** `let ptr: *const T = core::intrinsics::transmute('x')`.
 
 # `zero_divided_by_zero`
 
