@@ -2387,9 +2387,7 @@ impl X {
 **Known problems:** Does not catch multi-byte unicode characters.
 
 **Example:**
-```rust
-_.split("x")` could be `_.split('x')
-```
+`_.split("x")` could be `_.split('x')`
 
 # `single_match`
 
