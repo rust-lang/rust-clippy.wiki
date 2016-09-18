@@ -22,16 +22,19 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`bool_comparison`](#bool_comparison)
 [`box_vec`](#box_vec)
 [`boxed_local`](#boxed_local)
+[`builtin_type_shadow`](#builtin_type_shadow)
 [`char_lit_as_u8`](#char_lit_as_u8)
 [`chars_next_cmp`](#chars_next_cmp)
 [`clone_double_ref`](#clone_double_ref)
 [`clone_on_copy`](#clone_on_copy)
+[`cmp_null`](#cmp_null)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
 [`crosspointer_transmute`](#crosspointer_transmute)
 [`cyclomatic_complexity`](#cyclomatic_complexity)
 [`deprecated_semver`](#deprecated_semver)
 [`derive_hash_xor_eq`](#derive_hash_xor_eq)
+[`diverging_sub_expression`](#diverging_sub_expression)
 [`doc_markdown`](#doc_markdown)
 [`double_neg`](#double_neg)
 [`drop_ref`](#drop_ref)
@@ -40,6 +43,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`enum_clike_unportable_variant`](#enum_clike_unportable_variant)
 [`enum_variant_names`](#enum_variant_names)
 [`eq_op`](#eq_op)
+[`eval_order_dependence`](#eval_order_dependence)
 [`expl_impl_clone_on_copy`](#expl_impl_clone_on_copy)
 [`explicit_counter_loop`](#explicit_counter_loop)
 [`explicit_iter_loop`](#explicit_iter_loop)
@@ -71,6 +75,9 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`match_ref_pats`](#match_ref_pats)
 [`match_same_arms`](#match_same_arms)
 [`min_max`](#min_max)
+[`misrefactored_assign_op`](#misrefactored_assign_op)
+[`mixed_case_hex_literals`](#mixed_case_hex_literals)
+[`module_inception`](#module_inception)
 [`modulo_one`](#modulo_one)
 [`mutex_atomic`](#mutex_atomic)
 [`needless_bool`](#needless_bool)
@@ -93,6 +100,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`overflow_check_conditional`](#overflow_check_conditional)
 [`panic_params`](#panic_params)
 [`precedence`](#precedence)
+[`print_with_newline`](#print_with_newline)
 [`ptr_arg`](#ptr_arg)
 [`range_step_by_zero`](#range_step_by_zero)
 [`range_zip_with_len`](#range_zip_with_len)
@@ -102,6 +110,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`regex_macro`](#regex_macro)
 [`reverse_range_loop`](#reverse_range_loop)
 [`search_is_some`](#search_is_some)
+[`serde_api_misuse`](#serde_api_misuse)
 [`should_implement_trait`](#should_implement_trait)
 [`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
@@ -123,6 +132,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unused_collect`](#unused_collect)
 [`unused_label`](#unused_label)
 [`unused_lifetimes`](#unused_lifetimes)
+[`useless_attribute`](#useless_attribute)
 [`useless_format`](#useless_format)
 [`useless_let_if_seq`](#useless_let_if_seq)
 [`useless_transmute`](#useless_transmute)
@@ -132,6 +142,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`wrong_self_convention`](#wrong_self_convention)
 [`wrong_transmute`](#wrong_transmute)
 [`zero_divided_by_zero`](#zero_divided_by_zero)
+[`zero_prefixed_literal`](#zero_prefixed_literal)
 
 **Those lints are Allow by default**:
 
@@ -149,6 +160,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`invalid_upcast_comparisons`](#invalid_upcast_comparisons)
 [`items_after_statements`](#items_after_statements)
 [`mem_forget`](#mem_forget)
+[`missing_docs_in_private_items`](#missing_docs_in_private_items)
 [`mut_mut`](#mut_mut)
 [`mutex_integer`](#mutex_integer)
 [`non_ascii_literal`](#non_ascii_literal)
@@ -165,6 +177,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`string_add_assign`](#string_add_assign)
 [`stutter`](#stutter)
 [`unicode_not_nfc`](#unicode_not_nfc)
+[`unseparated_literal_suffix`](#unseparated_literal_suffix)
 [`use_debug`](#use_debug)
 [`used_underscore_binding`](#used_underscore_binding)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
@@ -185,19 +198,28 @@ Clippy works as a *plugin* to the compiler, which means using an unstable intern
 
 **Default level:** Warn
 
-**What it does:** This lint checks for comparisons where one side of the relation is either the minimum or maximum value for its type and warns if it involves a case that is always true or always false. Only integer and boolean types are checked.
+**What it does:** Checks for comparisons where one side of the relation is
+either the minimum or maximum value for its type and warns if it involves a
+case that is always true or always false. Only integer and boolean types are
+checked.
 
-**Why is this bad?** An expression like `min <= x` may misleadingly imply that is is possible for `x` to be less than the minimum. Expressions like `max < x` are probably mistakes.
+**Why is this bad?** An expression like `min <= x` may misleadingly imply
+that is is possible for `x` to be less than the minimum. Expressions like
+`max < x` are probably mistakes.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `vec.len() <= 0`, `100 > std::i32::MAX`
+**Example:**
+```rust
+vec.len() <= 0
+100 > std::i32::MAX
+```
 
 # `almost_swapped`
 
 **Default level:** Warn
 
-**What it does:** This lints `foo = bar; bar = foo` sequences.
+**What it does:** Checks for `foo = bar; bar = foo` sequences.
 
 **Why is this bad?** This looks like a failed attempt to swap.
 
@@ -213,11 +235,22 @@ b = a;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for floating point literals that approximate constants which are defined in [`std::f32::consts`](https://doc.rust-lang.org/stable/std/f32/consts/#constants) or [`std::f64::consts`](https://doc.rust-lang.org/stable/std/f64/consts/#constants), respectively, suggesting to use the predefined constant.
+**What it does:** Checks for floating point literals that approximate
+constants which are defined in
+[`std::f32::consts`](https://doc.rust-lang.org/stable/std/f32/consts/#constants)
+or
+[`std::f64::consts`](https://doc.rust-lang.org/stable/std/f64/consts/#constants),
+respectively, suggesting to use the predefined constant.
 
-**Why is this bad?** Usually, the definition in the standard library is more precise than what people come up with. If you find that your definition is actually more precise, please [file a Rust issue](https://github.com/rust-lang/rust/issues).
+**Why is this bad?** Usually, the definition in the standard library is more
+precise than what people come up with. If you find that your definition is
+actually more precise, please [file a Rust
+issue](https://github.com/rust-lang/rust/issues).
 
-**Known problems:** If you happen to have a value that is within 1/8192 of a known constant, but is not *and should not* be the same, this lint will report your value anyway. We have not yet noticed any false positives in code we tested clippy with (this includes servo), but YMMV.
+**Known problems:** If you happen to have a value that is within 1/8192 of a
+known constant, but is not *and should not* be the same, this lint will
+report your value anyway. We have not yet noticed any false positives in
+code we tested clippy with (this includes servo), but YMMV.
 
 **Example:**
 ```rust
@@ -228,14 +261,14 @@ let x = 3.14;
 
 **Default level:** Warn
 
-**What it does:** Check for `a = a op b` or `a = b commutative_op a` patterns.
+**What it does:** Checks for `a = a op b` or `a = b commutative_op a` patterns.
 
 **Why is this bad?** These can be written as the shorter `a op= b`.
 
-**Known problems:** While forbidden by the spec, `OpAssign` traits may have implementations that differ from the regular `Op` impl.
+**Known problems:** While forbidden by the spec, `OpAssign` traits may have
+implementations that differ from the regular `Op` impl.
 
 **Example:**
-
 ```rust
 let mut a = 5;
 ...
@@ -246,10 +279,10 @@ a = a + b;
 
 **Default level:** Allow
 
-**What it does:** This lint checks for `+=` operations and similar.
+**What it does:** Checks for compound assignment operations (`+=` and similar).
 
-**Why is this bad?** Projects with many developers from languages without those operations may
-find them unreadable and not worth their weight.
+**Why is this bad?** Projects with many developers from languages without
+those operations may find them unreadable and not worth their weight.
 
 **Known problems:** Types implementing `OpAssign` don't necessarily implement `Op`.
 
@@ -262,10 +295,12 @@ a += 1;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for incompatible bit masks in comparisons.
+**What it does:** Checks for incompatible bit masks in comparisons.
 
-The formula for detecting if an expression of the type  `_ <bit_op> m <cmp_op> c` (where `<bit_op>`
-is one of {`&`, `|`} and `<cmp_op>` is one of {`!=`, `>=`, `>`, `!=`, `>=`, `>`}) can be determined from the following table:
+The formula for detecting if an expression of the type `_ <bit_op> m
+<cmp_op> c` (where `<bit_op>` is one of {`&`, `|`} and `<cmp_op>` is one of
+{`!=`, `>=`, `>`, `!=`, `>=`, `>`}) can be determined from the following
+table:
 
 |Comparison  |Bit Op|Example     |is always|Formula               |
 |------------|------|------------|---------|----------------------|
@@ -276,11 +311,15 @@ is one of {`&`, `|`} and `<cmp_op>` is one of {`!=`, `>=`, `>`, `!=`, `>=`, `>`}
 |`<`  or `>=`| `|`  |`x | 1 < 1` |`false`  |`m >= c`              |
 |`<=` or `>` | `|`  |`x | 1 > 0` |`true`   |`m > c`               |
 
-**Why is this bad?** If the bits that the comparison cares about are always set to zero or one by the bit mask, the comparison is constant `true` or `false` (depending on mask, compared value, and operators).
+**Why is this bad?** If the bits that the comparison cares about are always
+set to zero or one by the bit mask, the comparison is constant `true` or
+`false` (depending on mask, compared value, and operators).
 
-So the code is actively misleading, and the only reason someone would write this intentionally is to win an underhanded Rust contest or create a test-case for this lint.
+So the code is actively misleading, and the only reason someone would write
+this intentionally is to win an underhanded Rust contest or create a
+test-case for this lint.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -291,9 +330,11 @@ if (x & 1 == 2) { … }
 
 **Default level:** Warn
 
-**What it does:** This lints about usage of blacklisted names.
+**What it does:** Checks for usage of blacklisted names for variables, such
+as `foo`.
 
-**Why is this bad?** These names are usually placeholder names and should be avoided.
+**Why is this bad?** These names are usually placeholder names and should be
+avoided.
 
 **Known problems:** None.
 
@@ -310,11 +351,13 @@ let foo = 3.14;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `if` conditions that use blocks to contain an expression.
+**What it does:** Checks for `if` conditions that use blocks to contain an
+expression.
 
-**Why is this bad?** It isn't really rust style, same as using parentheses to contain expressions.
+**Why is this bad?** It isn't really Rust style, same as using parentheses
+to contain expressions.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -325,11 +368,12 @@ if { true } ..
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `if` conditions that use blocks containing statements, or conditions that use closures with blocks.
+**What it does:** Checks for `if` conditions that use blocks containing
+statements, or conditions that use closures with blocks.
 
 **Why is this bad?** Using blocks in the condition makes it hard to read.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -342,25 +386,29 @@ if somefunc(|x| { x == 47 }) ..
 
 **Default level:** Warn
 
-**What it does:** This lint checks for expressions of the form `x == true` (or vice versa) and
-suggest using the variable directly.
+**What it does:** Checks for expressions of the form `x == true` (or vice
+versa) and suggest using the variable directly.
 
 **Why is this bad?** Unnecessary code.
 
 **Known problems:** None.
 
-**Example:** `if x == true { }` could be `if x { }`
+**Example:**
+```rust
+if x == true { }  // could be `if x { }`
+```
 
 # `box_vec`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for use of `Box<Vec<_>>` anywhere in the code.
+**What it does:** Checks for use of `Box<Vec<_>>` anywhere in the code.
 
-**Why is this bad?** `Vec` already keeps its contents in a separate area on the heap. So if you
-`Box` it, you just add another level of indirection without any benefit whatsoever.
+**Why is this bad?** `Vec` already keeps its contents in a separate area on
+the heap. So if you `Box` it, you just add another level of indirection
+without any benefit whatsoever.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -373,15 +421,16 @@ struct X {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usage of `Box<T>` where an unboxed `T` would work fine.
+**What it does:** Checks for usage of `Box<T>` where an unboxed `T` would
+work fine.
 
-**Why is this bad?** This is an unnecessary allocation, and bad for performance. It is only
-necessary to allocate if you wish to move the box into something.
+**Why is this bad?** This is an unnecessary allocation, and bad for
+performance. It is only necessary to allocate if you wish to move the box
+into something.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
-
 ```rust
 fn main() {
     let x = Box::new(1);
@@ -394,76 +443,139 @@ fn main() {
 
 * `too-large-for-stack: u64`: The maximum size of objects (in bytes) that will be linted. Larger objects are ok on the heap (defaults to `200`).
 
+# `builtin_type_shadow`
+
+**Default level:** Warn
+
+**What it does:** Warns if a generic shadows a built-in type.
+
+**Why is this bad?** This gives surprising type errors.
+
+**Known problems:** None.
+
+**Example:**
+
+```rust
+impl<u32> Foo<u32> {
+    fn impl_func(&self) -> u32 {
+        42
+    }
+}
+```
+
 # `cast_possible_truncation`
 
 **Default level:** Allow
 
-**What it does:** This lint checks for on casts between numerical types that may truncate large values. This is expected behavior, so the cast is `Allow` by default.
+**What it does:** Checks for on casts between numerical types that may
+truncate large values. This is expected behavior, so the cast is `Allow` by
+default.
 
-**Why is this bad?** In some problem domains, it is good practice to avoid truncation. This lint can be activated to help assess where additional checks could be beneficial.
+**Why is this bad?** In some problem domains, it is good practice to avoid
+truncation. This lint can be activated to help assess where additional
+checks could be beneficial.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `fn as_u8(x: u64) -> u8 { x as u8 }`
+**Example:**
+```rust
+fn as_u8(x: u64) -> u8 { x as u8 }
+```
 
 # `cast_possible_wrap`
 
 **Default level:** Allow
 
-**What it does:** This lint checks for casts from an unsigned type to a signed type of the same size. Performing such a cast is a 'no-op' for the compiler, i.e. nothing is changed at the bit level, and the binary representation of the value is reinterpreted. This can cause wrapping if the value is too big for the target signed type. However, the cast works as defined, so this lint is `Allow` by default.
+**What it does:** Checks for casts from an unsigned type to a signed type of
+the same size. Performing such a cast is a 'no-op' for the compiler,
+i.e. nothing is changed at the bit level, and the binary representation of
+the value is reinterpreted. This can cause wrapping if the value is too big
+for the target signed type. However, the cast works as defined, so this lint
+is `Allow` by default.
 
-**Why is this bad?** While such a cast is not bad in itself, the results can be surprising when this is not the intended behavior, as demonstrated by the example below.
+**Why is this bad?** While such a cast is not bad in itself, the results can
+be surprising when this is not the intended behavior, as demonstrated by the
+example below.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `u32::MAX as i32` will yield a value of `-1`.
+**Example:**
+```rust
+u32::MAX as i32  // will yield a value of `-1`
+```
 
 # `cast_precision_loss`
 
 **Default level:** Allow
 
-**What it does:** This lint checks for casts from any numerical to a float type where the receiving type cannot store all values from the original type without rounding errors. This possible rounding is to be expected, so this lint is `Allow` by default.
+**What it does:** Checks for casts from any numerical to a float type where
+the receiving type cannot store all values from the original type without
+rounding errors. This possible rounding is to be expected, so this lint is
+`Allow` by default.
 
-Basically, this warns on casting any integer with 32 or more bits to `f32` or any 64-bit integer to `f64`.
+Basically, this warns on casting any integer with 32 or more bits to `f32`
+or any 64-bit integer to `f64`.
 
-**Why is this bad?** It's not bad at all. But in some applications it can be helpful to know where precision loss can take place. This lint can help find those places in the code.
+**Why is this bad?** It's not bad at all. But in some applications it can be
+helpful to know where precision loss can take place. This lint can help find
+those places in the code.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `let x = u64::MAX; x as f64`
+**Example:**
+```rust
+let x = u64::MAX; x as f64
+```
 
 # `cast_sign_loss`
 
 **Default level:** Allow
 
-**What it does:** This lint checks for casts from a signed to an unsigned numerical type. In this case, negative values wrap around to large positive values, which can be quite surprising in practice. However, as the cast works as defined, this lint is `Allow` by default.
+**What it does:** Checks for casts from a signed to an unsigned numerical
+type. In this case, negative values wrap around to large positive values,
+which can be quite surprising in practice. However, as the cast works as
+defined, this lint is `Allow` by default.
 
-**Why is this bad?** Possibly surprising results. You can activate this lint as a one-time check to see where numerical wrapping can arise.
+**Why is this bad?** Possibly surprising results. You can activate this lint
+as a one-time check to see where numerical wrapping can arise.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `let y : i8 = -1; y as u64` will return 18446744073709551615
+**Example:**
+```rust
+let y: i8 = -1;
+y as u64  // will return 18446744073709551615
+```
 
 # `char_lit_as_u8`
 
 **Default level:** Warn
 
-**What it does:** This lint points out expressions where a character literal is casted to `u8` and suggests using a byte literal instead.
+**What it does:** Checks for expressions where a character literal is cast
+to `u8` and suggests using a byte literal instead.
 
-**Why is this bad?** In general, casting values to smaller types is error-prone and should be avoided where possible. In the particular case of converting a character literal to u8, it is easy to avoid by just using a byte literal instead. As an added bonus, `b'a'` is even slightly shorter than `'a' as u8`.
+**Why is this bad?** In general, casting values to smaller types is
+error-prone and should be avoided where possible. In the particular case of
+converting a character literal to u8, it is easy to avoid by just using a
+byte literal instead. As an added bonus, `b'a'` is even slightly shorter
+than `'a' as u8`.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `'x' as u8`
+**Example:**
+```rust
+'x' as u8
+```
 
 # `chars_next_cmp`
 
 **Default level:** Warn
 
-**What it does:** This lint `Warn`s on using `.chars().next()` on a `str` to check if it
-starts with a given char.
+**What it does:** Checks for usage of `.chars().next()` on a `str` to check
+if it starts with a given char.
 
-**Why is this bad?** Readability, this can be written more concisely as `_.starts_with(_)`.
+**Why is this bad?** Readability, this can be written more concisely as
+`_.starts_with(_)`.
 
 **Known problems:** None.
 
@@ -476,10 +588,10 @@ name.chars().next() == Some('_')
 
 **Default level:** Warn
 
-**What it does:** This lint warns on using `.clone()` on an `&&T`
+**What it does:** Checks for usage of `.clone()` on an `&&T`.
 
-**Why is this bad?** Cloning an `&&T` copies the inner `&T`, instead of cloning the underlying
-`T`
+**Why is this bad?** Cloning an `&&T` copies the inner `&T`, instead of
+cloning the underlying `T`.
 
 **Known problems:** None.
 
@@ -497,10 +609,10 @@ fn main() {
 
 **Default level:** Warn
 
-**What it does:** This lint warns on using `.clone()` on a `Copy` type.
+**What it does:** Checks for usage of `.clone()` on a `Copy` type.
 
-**Why is this bad?** The only reason `Copy` types implement `Clone` is for generics, not for
-using the `clone` method on a concrete type.
+**Why is this bad?** The only reason `Copy` types implement `Clone` is for
+generics, not for using the `clone` method on a concrete type.
 
 **Known problems:** None.
 
@@ -513,37 +625,64 @@ using the `clone` method on a concrete type.
 
 **Default level:** Deny
 
-**What it does:** This lint checks for comparisons to NAN.
+**What it does:** Checks for comparisons to NaN.
 
-**Why is this bad?** NAN does not compare meaningfully to anything – not even itself – so those comparisons are simply wrong.
+**Why is this bad?** NaN does not compare meaningfully to anything – not
+even itself – so those comparisons are simply wrong.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `x == NAN`
+**Example:**
+```rust
+x == NAN
+```
+
+# `cmp_null`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for equality comparisons with `ptr::null`
+
+**Why is this bad?** It's easier and more readable to use the inherent `.is_null()`
+method instead
+
+**Known problems:** None.
+
+**Example:**
+```rust
+if x == ptr::null { .. }
+```
 
 # `cmp_owned`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for conversions to owned values just for the sake of a comparison.
+**What it does:** Checks for conversions to owned values just for the sake
+of a comparison.
 
-**Why is this bad?** The comparison can operate on a reference, so creating an owned value effectively throws it away directly afterwards, which is needlessly consuming code and heap space.
+**Why is this bad?** The comparison can operate on a reference, so creating
+an owned value effectively throws it away directly afterwards, which is
+needlessly consuming code and heap space.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `x.to_owned() == y`
+**Example:**
+```rust
+x.to_owned() == y
+```
 
 # `collapsible_if`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for nested `if`-statements which can be collapsed by
-`&&`-combining their conditions and for `else { if .. }` expressions that can be collapsed to
-`else if ..`.
+**What it does:** Checks for nested `if` statements which can be collapsed
+by `&&`-combining their conditions and for `else { if ... }` expressions that
+can be collapsed to `else if ...`.
 
-**Why is this bad?** Each `if`-statement adds one level of nesting, which makes code look more complex than it really is.
+**Why is this bad?** Each `if`-statement adds one level of nesting, which
+makes code look more complex than it really is.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -584,9 +723,10 @@ if x {
 
 **Default level:** Warn
 
-**What it does:*** This lint checks for transmutes between a type `T` and `*T`.
+**What it does:** Checks for transmutes between a type `T` and `*T`.
 
-**Why is this bad?** It's easy to mistakenly transmute between a type and a pointer to that type.
+**Why is this bad?** It's easy to mistakenly transmute between a type and a
+pointer to that type.
 
 **Known problems:** None.
 
@@ -599,12 +739,12 @@ core::intrinsics::transmute(t)` // where the result type is the same as `*t` or 
 
 **Default level:** Warn
 
-**What it does:** This lint checks for methods with high cyclomatic complexity
+**What it does:** Checks for methods with high cyclomatic complexity.
 
-**Why is this bad?** Methods of high cyclomatic complexity tend to be badly readable. Also LLVM
-will usually optimize small methods better.
+**Why is this bad?** Methods of high cyclomatic complexity tend to be badly
+readable. Also LLVM will usually optimize small methods better.
 
-**Known problems:** Sometimes it's hard to find a way to reduce the complexity
+**Known problems:** Sometimes it's hard to find a way to reduce the complexity.
 
 **Example:** No. You'll see it when you get the warning.
 
@@ -616,11 +756,13 @@ will usually optimize small methods better.
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `#[deprecated]` annotations with a `since` field that is not a valid semantic version..
+**What it does:** Checks for `#[deprecated]` annotations with a `since`
+field that is not a valid semantic version.
 
-**Why is this bad?** For checking the version of the deprecation, it must be valid semver. Failing that, the contained information is useless.
+**Why is this bad?** For checking the version of the deprecation, it must be
+a valid semver. Failing that, the contained information is useless.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -632,12 +774,13 @@ fn something_else(..) { ... }
 
 **Default level:** Warn
 
-**What it does:** This lint warns about deriving `Hash` but implementing `PartialEq`
+**What it does:** Checks for deriving `Hash` but implementing `PartialEq`
 explicitly.
 
-**Why is this bad?** The implementation of these traits must agree (for example for use with
-`HashMap`) so it’s probably a bad idea to use a default-generated `Hash` implementation  with
-an explicitly defined `PartialEq`. In particular, the following must hold for any type:
+**Why is this bad?** The implementation of these traits must agree (for
+example for use with `HashMap`) so it’s probably a bad idea to use a
+default-generated `Hash` implementation with an explicitly defined
+`PartialEq`. In particular, the following must hold for any type:
 
 ```rust
 k1 == k2 ⇒ hash(k1) == hash(k2)
@@ -651,22 +794,43 @@ k1 == k2 ⇒ hash(k1) == hash(k2)
 struct Foo;
 
 impl PartialEq for Foo {
-    ..
+    ...
 }
+```
+
+# `diverging_sub_expression`
+
+**Default level:** Warn
+
+**What it does:** Checks for diverging calls that are not match arms or statements.
+
+**Why is this bad?** It is often confusing to read. In addition, the
+sub-expression evaluation order for Rust is not well documented.
+
+**Known problems:** Someone might want to use `some_bool || panic!()` as a shorthand.
+
+**Example:**
+```rust
+let a = b() || panic!() || c();
+// `c()` is dead, `panic!()` is only called if `b()` returns `false`
+let x = (a, b, c, panic!());
+// can simply be replaced by `panic!()`
 ```
 
 # `doc_markdown`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for the presence of `_`, `::` or camel-case words outside
-ticks in documentation.
+**What it does:** Checks for the presence of `_`, `::` or camel-case words
+outside ticks in documentation.
 
-**Why is this bad?** *Rustdoc* supports markdown formatting, `_`, `::` and camel-case probably
-indicates some code which should be included between ticks. `_` can also be used for empasis in
-markdown, this lint tries to consider that.
+**Why is this bad?** *Rustdoc* supports markdown formatting, `_`, `::` and
+camel-case probably indicates some code which should be included between
+ticks. `_` can also be used for empasis in markdown, this lint tries to
+consider that.
 
-**Known problems:** Lots of bad docs won’t be fixed, what the lint checks for is limited.
+**Known problems:** Lots of bad docs won’t be fixed, what the lint checks
+for is limited, and there are still false positives.
 
 **Examples:**
 ```rust
@@ -677,15 +841,16 @@ fn doit(foo_bar) { .. }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "GitHub", "NaN", "GPLv2", "GPLv3", "JavaScript"]`).
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "DirectX", "GPLv2", "GPLv3", "GitHub", "IPv4", "IPv6", "JavaScript", "NaN", "OAuth", "OpenGL", "TrueType"]`).
 
 # `double_neg`
 
 **Default level:** Warn
 
-**What it does:** This lint detects expressions of the form `--x`
+**What it does:** Detects expressions of the form `--x`.
 
-**Why is this bad?** It can mislead C/C++ programmers to think `x` was decremented.
+**Why is this bad?** It can mislead C/C++ programmers to think `x` was
+decremented.
 
 **Known problems:** None.
 
@@ -698,11 +863,15 @@ fn doit(foo_bar) { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for calls to `std::mem::drop` with a reference instead of an owned value.
+**What it does:** Checks for calls to `std::mem::drop` with a reference
+instead of an owned value.
 
-**Why is this bad?** Calling `drop` on a reference will only drop the reference itself, which is a no-op. It will not call the `drop` method (from the `Drop` trait implementation) on the underlying referenced value, which is likely what was intended.
+**Why is this bad?** Calling `drop` on a reference will only drop the
+reference itself, which is a no-op. It will not call the `drop` method (from
+the `Drop` trait implementation) on the underlying referenced value, which
+is likely what was intended.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -715,9 +884,10 @@ operation_that_requires_mutex_to_be_unlocked();
 
 **Default level:** Warn
 
-**What it does:** This lint checks for function arguments having the similar names differing by an underscore
+**What it does:** Checks for function arguments having the similar names
+differing by an underscore.
 
-**Why is this bad?** It affects code readability
+**Why is this bad?** It affects code readability.
 
 **Known problems:** None.
 
@@ -730,13 +900,13 @@ fn foo(a: i32, _a: i32) {}
 
 **Default level:** Warn
 
-**What it does:** This lint checks for empty `loop` expressions.
+**What it does:** Checks for empty `loop` expressions.
 
-**Why is this bad?** Those busy loops burn CPU cycles without doing anything. Think of the
-environment and either block on something or at least make the thread sleep for some
-microseconds.
+**Why is this bad?** Those busy loops burn CPU cycles without doing
+anything. Think of the environment and either block on something or at least
+make the thread sleep for some microseconds.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -747,13 +917,13 @@ loop {}
 
 **Default level:** Warn
 
-**What it does:** Lints on C-like enumerations that are `repr(isize/usize)` and have values
-that don't fit into an `i32`.
+**What it does:** Checks for C-like enumerations that are
+`repr(isize/usize)` and have values that don't fit into an `i32`.
 
-**Why is this bad?** This will truncate the variant value on 32 bit architectures, but works
-fine on 64 bit.
+**Why is this bad?** This will truncate the variant value on 32 bit
+architectures, but works fine on 64 bit.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -768,11 +938,13 @@ enum NonPortable {
 
 **Default level:** Allow
 
-**What it does:** Warns when `use`ing all variants of an enumeration.
+**What it does:** Checks for `use Enum::*`.
 
-**Why is this bad?** It is usually better style to use the prefixed name of an enumeration variant, rather than importing variants
+**Why is this bad?** It is usually better style to use the prefixed name of
+an enumeration variant, rather than importing variants.
 
-**Known problems:** Old-style enumerations that prefix the variants are still around
+**Known problems:** Old-style enumerations that prefix the variants are
+still around.
 
 **Example:**
 ```rust
@@ -783,13 +955,13 @@ use std::cmp::Ordering::*;
 
 **Default level:** Warn
 
-**What it does:** Warns on enumeration variants that are prefixed or suffixed by the same
-characters.
+**What it does:** Detects enumeration variants that are prefixed or suffixed
+by the same characters.
 
-**Why is this bad?** Enumeration variant names should specify their variant, not repeat the
-enumeration name.
+**Why is this bad?** Enumeration variant names should specify their variant,
+not repeat the enumeration name.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -799,36 +971,63 @@ enum Cake {
 }
 ```
 
+**Configuration:** This lint has the following configuration variables:
+
+* `enum-variant-name-threshold: u64`: The minimum number of enum variants for the lints about variant names to trigger (defaults to `3`).
+
 # `eq_op`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for equal operands to comparison, logical and bitwise,
-difference and division binary operators (`==`, `>`, etc., `&&`, `||`, `&`, `|`, `^`, `-` and
-`/`).
+**What it does:** Checks for equal operands to comparison, logical and
+bitwise, difference and division binary operators (`==`, `>`, etc., `&&`,
+`||`, `&`, `|`, `^`, `-` and `/`).
 
 **Why is this bad?** This is usually just a typo or a copy and paste error.
 
-**Known problems:** False negatives: We had some false positives regarding calls (notably
-[racer](https://github.com/phildawes/racer) had one instance of `x.pop() && x.pop()`), so we
-removed matching any function or method calls. We may introduce a whitelist of known pure
-functions in the future.
+**Known problems:** False negatives: We had some false positives regarding
+calls (notably [racer](https://github.com/phildawes/racer) had one instance
+of `x.pop() && x.pop()`), so we removed matching any function or method
+calls. We may introduce a whitelist of known pure functions in the future.
 
 **Example:**
 ```rust
 x + 1 == x + 1
 ```
 
+# `eval_order_dependence`
+
+**Default level:** Warn
+
+**What it does:** Checks for a read and a write to the same variable where
+whether the read occurs before or after the write depends on the evaluation
+order of sub-expressions.
+
+**Why is this bad?** It is often confusing to read. In addition, the
+sub-expression evaluation order for Rust is not well documented.
+
+**Known problems:** Code which intentionally depends on the evaluation
+order, or which is correct for any evaluation order.
+
+**Example:**
+```rust
+let mut x = 0;
+let a = {x = 1; 1} + x;
+// Unclear whether a is 1 or 2.
+```
+
 # `expl_impl_clone_on_copy`
 
 **Default level:** Warn
 
-**What it does:** This lint warns about explicit `Clone` implementation for `Copy` types.
+**What it does:** Checks for explicit `Clone` implementations for `Copy`
+types.
 
-**Why is this bad?** To avoid surprising behaviour, these traits should agree and the behaviour
-of `Copy` cannot be overridden. In almost all situations a `Copy` type should have a `Clone`
-implementation that does nothing more than copy the object, which is what
-`#[derive(Copy, Clone)]` gets you.
+**Why is this bad?** To avoid surprising behaviour, these traits should
+agree and the behaviour of `Copy` cannot be overridden. In almost all
+situations a `Copy` type should have a `Clone` implementation that does
+nothing more than copy the object, which is what `#[derive(Copy, Clone)]`
+gets you.
 
 **Known problems:** None.
 
@@ -846,11 +1045,12 @@ impl Clone for Foo {
 
 **Default level:** Warn
 
-**What it does:** This lint checks `for` loops over slices with an explicit counter and
-suggests the use of `.enumerate()`.
+**What it does:** Checks `for` loops over slices with an explicit counter
+and suggests the use of `.enumerate()`.
 
-**Why is it bad?** Not only is the version using `.enumerate()` more readable, the compiler is
-able to remove bounds checks which can lead to faster code in some instances.
+**Why is it bad?** Not only is the version using `.enumerate()` more
+readable, the compiler is able to remove bounds checks which can lead to
+faster code in some instances.
 
 **Known problems:** None.
 
@@ -864,11 +1064,13 @@ for i in 0..v.len() { bar(i, v[i]); }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for loops on `x.iter()` where `&x` will do, and suggest the latter.
+**What it does:** Checks for loops on `x.iter()` where `&x` will do, and
+suggests the latter.
 
 **Why is this bad?** Readability.
 
-**Known problems:** False negatives. We currently only warn on some known types.
+**Known problems:** False negatives. We currently only warn on some known
+types.
 
 **Example:**
 ```rust
@@ -880,9 +1082,11 @@ for x in y.iter() { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usage of `.extend(s)` on a `Vec` to extend the vector by a slice.
+**What it does:** Checks for usage of `.extend(s)` on a `Vec` to extend the
+vector by a slice.
 
-**Why is this bad?** Since Rust 1.6, the `extend_from_slice(_)` method is stable and at least for now faster.
+**Why is this bad?** Since Rust 1.6, the `extend_from_slice(_)` method is
+stable and at least for now faster.
 
 **Known problems:** None.
 
@@ -895,12 +1099,14 @@ my_vec.extend(&xs)
 
 **Default level:** Allow
 
-**What it does:** This lint `Warn`s on `_.filter(_).map(_)`, `_.filter(_).flat_map(_)`,
-`_.filter_map(_).flat_map(_)` and similar.
+**What it does:** Checks for usage of `_.filter(_).map(_)`,
+`_.filter(_).flat_map(_)`, `_.filter_map(_).flat_map(_)` and similar.
 
-**Why is this bad?** Readability, this can be written more concisely as a single method call
+**Why is this bad?** Readability, this can be written more concisely as a
+single method call.
 
-**Known problems:** Often requires a condition + Option/Iterator creation inside the closure
+**Known problems:** Often requires a condition + Option/Iterator creation
+inside the closure.
 
 **Example:**
 ```rust
@@ -911,9 +1117,10 @@ iter.filter(|x| x == 0).map(|x| x * 2)
 
 **Default level:** Warn
 
-**What it does:** This lint `Warn`s on `_.filter(_).next()`.
+**What it does:** Checks for usage of `_.filter(_).next()`.
 
-**Why is this bad?** Readability, this can be written more concisely as `_.find(_)`.
+**Why is this bad?** Readability, this can be written more concisely as
+`_.find(_)`.
 
 **Known problems:** None.
 
@@ -926,12 +1133,12 @@ iter.filter(|x| x == 0).next()
 
 **Default level:** Allow
 
-**What it does:** This lint checks for float arithmetic
+**What it does:** Checks for float arithmetic.
 
 **Why is this bad?** For some embedded systems or kernel development, it
-can be useful to rule out floating-point numbers
+can be useful to rule out floating-point numbers.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -942,25 +1149,34 @@ a + 1.0
 
 **Default level:** Warn
 
-**What it does:** This lint checks for (in-)equality comparisons on floating-point values (apart from zero), except in functions called `*eq*` (which probably implement equality for a type involving floats).
+**What it does:** Checks for (in-)equality comparisons on floating-point
+values (apart from zero), except in functions called `*eq*` (which probably
+implement equality for a type involving floats).
 
-**Why is this bad?** Floating point calculations are usually imprecise, so asking if two values are *exactly* equal is asking for trouble. For a good guide on what to do, see [the floating point guide](http://www.floating-point-gui.de/errors/comparison).
+**Why is this bad?** Floating point calculations are usually imprecise, so
+asking if two values are *exactly* equal is asking for trouble. For a good
+guide on what to do, see [the floating point
+guide](http://www.floating-point-gui.de/errors/comparison).
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `y == 1.23f64`
+**Example:**
+```rust
+y == 1.23f64
+y != x  // where both are floats
+```
 
 # `for_kv_map`
 
 **Default level:** Warn
 
-**What it does:** This warns when you iterate on a map (`HashMap` or `BTreeMap`) and ignore
-either the keys or values.
+**What it does:** Checks for iterating a map (`HashMap` or `BTreeMap`) and
+ignoring either the keys or values.
 
-**Why is this bad?** Readability. There are `keys` and `values` methods that can be used to
-express that don't need the values or keys.
+**Why is this bad?** Readability. There are `keys` and `values` methods that
+can be used to express that don't need the values or keys.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -977,11 +1193,11 @@ for k in map.keys() { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `for` loops over `Option` values.
+**What it does:** Checks for `for` loops over `Option` values.
 
 **Why is this bad?** Readability. This is more clearly expressed as an `if let`.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -997,11 +1213,11 @@ if let Some(x) = option { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `for` loops over `Result` values.
+**What it does:** Checks for `for` loops over `Result` values.
 
 **Why is this bad?** Readability. This is more clearly expressed as an `if let`.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1017,12 +1233,12 @@ if let Ok(x) = result { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for identity operations, e.g. `x + 0`.
+**What it does:** Checks for identity operations, e.g. `x + 0`.
 
-**Why is this bad?** This code can be removed without changing the meaning. So it just obscures
-what's going on. Delete it mercilessly.
+**Why is this bad?** This code can be removed without changing the
+meaning. So it just obscures what's going on. Delete it mercilessly.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1033,11 +1249,12 @@ x / 1 + 0 * 1 - 0 | 0
 
 **Default level:** Allow
 
-**What it does:** Warns on the use of `!` or `!=` in an if condition with an else branch
+**What it does:** Checks for usage of `!` or `!=` in an if condition with an
+else branch.
 
-**Why is this bad?** Negations reduce the readability of statements
+**Why is this bad?** Negations reduce the readability of statements.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1062,8 +1279,8 @@ if v.is_empty() {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `if/else` with the same body as the *then* part and the
-*else* part.
+**What it does:** Checks for `if/else` with the same body as the *then* part
+and the *else* part.
 
 **Why is this bad?** This is probably a copy & paste error.
 
@@ -1082,7 +1299,7 @@ let foo = if … {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for consecutive `ifs` with the same condition.
+**What it does:** Checks for consecutive `if`s with the same condition.
 
 **Why is this bad?** This is probably a copy & paste error.
 
@@ -1097,7 +1314,8 @@ if a == b {
 }
 ```
 
-Note that this lint ignores all conditions with a function call as it could have side effects:
+Note that this lint ignores all conditions with a function call as it could
+have side effects:
 
 ```rust
 if foo() {
@@ -1111,16 +1329,15 @@ if foo() {
 
 **Default level:** Allow
 
-**What it does:** Check for usage of indexing or slicing.
+**What it does:** Checks for usage of indexing or slicing.
 
-**Why is this bad?** Usually, this can be safely allowed. However,
-in some domains such as kernel development, a panic can cause the
-whole operating system to crash.
+**Why is this bad?** Usually, this can be safely allowed. However, in some
+domains such as kernel development, a panic can cause the whole operating
+system to crash.
 
 **Known problems:** Hopefully none.
 
 **Example:**
-
 ```rust
 ...
 x[2];
@@ -1131,16 +1348,23 @@ x[2];
 
 **Default level:** Warn
 
-**What it does:** This lint checks for bit masks in comparisons which can be removed without changing the outcome. The basic structure can be seen in the following table:
+**What it does:** Checks for bit masks in comparisons which can be removed
+without changing the outcome. The basic structure can be seen in the
+following table:
 
 |Comparison| Bit Op  |Example    |equals |
 |----------|---------|-----------|-------|
 |`>` / `<=`|`|` / `^`|`x | 2 > 3`|`x > 3`|
 |`<` / `>=`|`|` / `^`|`x ^ 1 < 4`|`x < 4`|
 
-**Why is this bad?** Not equally evil as [`bad_bit_mask`](#bad_bit_mask), but still a bit misleading, because the bit mask is ineffective.
+**Why is this bad?** Not equally evil as [`bad_bit_mask`](#bad_bit_mask),
+but still a bit misleading, because the bit mask is ineffective.
 
-**Known problems:** False negatives: This lint will only match instances where we have figured out the math (which is for a power-of-two compared value). This means things like `x | 1 >= 7` (which would be better written as `x >= 6`) will not be reported (but bit masks like this are fairly uncommon).
+**Known problems:** False negatives: This lint will only match instances
+where we have figured out the math (which is for a power-of-two compared
+value). This means things like `x | 1 >= 7` (which would be better written
+as `x >= 6`) will not be reported (but bit masks like this are fairly
+uncommon).
 
 **Example:**
 ```rust
@@ -1151,13 +1375,20 @@ if (x | 1 > 3) { … }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for items annotated with `#[inline(always)]`, unless the annotated function is empty or simply panics.
+**What it does:** Checks for items annotated with `#[inline(always)]`,
+unless the annotated function is empty or simply panics.
 
-**Why is this bad?** While there are valid uses of this annotation (and once you know when to use it, by all means `allow` this lint), it's a common newbie-mistake to pepper one's code with it.
+**Why is this bad?** While there are valid uses of this annotation (and once
+you know when to use it, by all means `allow` this lint), it's a common
+newbie-mistake to pepper one's code with it.
 
-As a rule of thumb, before slapping `#[inline(always)]` on a function, measure if that additional function call really affects your runtime profile sufficiently to make up for the increase in compile time.
+As a rule of thumb, before slapping `#[inline(always)]` on a function,
+measure if that additional function call really affects your runtime profile
+sufficiently to make up for the increase in compile time.
 
-**Known problems:** False positives, big time. This lint is meant to be deactivated by everyone doing serious performance work. This means having done the measurement.
+**Known problems:** False positives, big time. This lint is meant to be
+deactivated by everyone doing serious performance work. This means having
+done the measurement.
 
 **Example:**
 ```rust
@@ -1169,13 +1400,13 @@ fn not_quite_hot_code(..) { ... }
 
 **Default level:** Allow
 
-**What it does:** This lint checks for plain integer arithmetic
+**What it does:** Checks for plain integer arithmetic.
 
 **Why is this bad?** This is only checked against overflow in debug builds.
 In some applications one wants explicitly checked, wrapping or saturating
 arithmetic.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1186,8 +1417,8 @@ a + 1
 
 **Default level:** Deny
 
-**What it does:** This lint checks [regex] creation (with `Regex::new`, `RegexBuilder::new` or
-`RegexSet::new`) for correct regex syntax.
+**What it does:** Checks [regex] creation (with `Regex::new`,
+`RegexBuilder::new` or `RegexSet::new`) for correct regex syntax.
 
 [regex]: https://crates.io/crates/regex
 
@@ -1204,25 +1435,32 @@ Regex::new("|")
 
 **Default level:** Allow
 
-**What it does:** This lint checks for comparisons where the relation is always either true or false, but where one side has been upcast so that the comparison is necessary. Only integer types are checked.
+**What it does:** Checks for comparisons where the relation is always either
+true or false, but where one side has been upcast so that the comparison is
+necessary. Only integer types are checked.
 
-**Why is this bad?** An expression like `let x : u8 = ...; (x as u32) > 300` will mistakenly imply that it is possible for `x` to be outside the range of `u8`.
+**Why is this bad?** An expression like `let x : u8 = ...; (x as u32) > 300`
+will mistakenly imply that it is possible for `x` to be outside the range of
+`u8`.
 
 **Known problems:** https://github.com/Manishearth/rust-clippy/issues/886
 
-**Example:** `let x : u8 = ...; (x as u32) > 300`
+**Example:**
+```rust
+let x : u8 = ...; (x as u32) > 300
+```
 
 # `items_after_statements`
 
 **Default level:** Allow
 
-**What it does:** This lints checks for items declared after some statement in a block
+**What it does:** Checks for items declared after some statement in a block.
 
-**Why is this bad?** Items live for the entire scope they are declared in. But statements are
-processed in order. This might cause confusion as it's hard to figure out which item is meant
-in a statement.
+**Why is this bad?** Items live for the entire scope they are declared
+in. But statements are processed in order. This might cause confusion as
+it's hard to figure out which item is meant in a statement.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1243,15 +1481,16 @@ fn main() {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for loops on `x.next()`.
+**What it does:** Checks for loops on `x.next()`.
 
-**Why is this bad?** `next()` returns either `Some(value)` if there was a value, or `None`
-otherwise. The insidious thing is that `Option<_>` implements `IntoIterator`, so that possibly
-one value will be iterated, leading to some hard to find bugs. No one will want to write such
-code [except to win an Underhanded Rust
+**Why is this bad?** `next()` returns either `Some(value)` if there was a
+value, or `None` otherwise. The insidious thing is that `Option<_>`
+implements `IntoIterator`, so that possibly one value will be iterated,
+leading to some hard to find bugs. No one will want to write such code
+[except to win an Underhanded Rust
 Contest](https://www.reddit.com/r/rust/comments/3hb0wm/underhanded_rust_contest/cu5yuhr).
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1262,10 +1501,11 @@ for x in y.next() { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for use of `.iter().nth()` (and the related
+**What it does:** Checks for use of `.iter().nth()` (and the related
 `.iter_mut().nth()`) on standard library types with O(1) element access.
 
-**Why is this bad?** `.get()` and `.get_mut()` are more efficient and more readable.
+**Why is this bad?** `.get()` and `.get_mut()` are more efficient and more
+readable.
 
 **Known problems:** None.
 
@@ -1286,19 +1526,21 @@ let bad_slice = &some_vec[..].get(3);
 
 **Default level:** Warn
 
-**What it does:** This lint checks for items that implement `.len()` but not `.is_empty()`.
+**What it does:** Checks for items that implement `.len()` but not
+`.is_empty()`.
 
-**Why is this bad?** It is good custom to have both methods, because for some data structures,
-asking about the length will be a costly operation, whereas `.is_empty()` can usually answer in
-constant time. Also it used to lead to false positives on the [`len_zero`](#len_zero) lint –
-currently that lint will ignore such entities.
+**Why is this bad?** It is good custom to have both methods, because for
+some data structures, asking about the length will be a costly operation,
+whereas `.is_empty()` can usually answer in constant time. Also it used to
+lead to false positives on the [`len_zero`](#len_zero) lint – currently that
+lint will ignore such entities.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
 impl X {
-    fn len(&self) -> usize { .. }
+    pub fn len(&self) -> usize { .. }
 }
 ```
 
@@ -1306,14 +1548,15 @@ impl X {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for getting the length of something via `.len()` just to
-compare to zero, and suggests using `.is_empty()` where applicable.
+**What it does:** Checks for getting the length of something via `.len()`
+just to compare to zero, and suggests using `.is_empty()` where applicable.
 
-**Why is this bad?** Some structures can answer `.is_empty()` much faster than calculating
-their length. So it is good to get into the habit of using `.is_empty()`, and having it is
-cheap. Besides, it makes the intent clearer than a comparison.
+**Why is this bad?** Some structures can answer `.is_empty()` much faster
+than calculating their length. So it is good to get into the habit of using
+`.is_empty()`, and having it is cheap. Besides, it makes the intent clearer
+than a comparison.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1324,13 +1567,12 @@ if x.len() == 0 { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `let`-bindings, which are subsequently returned.
+**What it does:** Checks for `let`-bindings, which are subsequently returned.
 
-**Why is this bad?** It is just extraneous code. Remove it to make your code more rusty.
+**Why is this bad?** It is just extraneous code. Remove it to make your code
+more rusty.
 
-**Known problems:** Following this lint's advice may currently run afoul of Rust issue
-[#31439](https://github.com/rust-lang/rust/issues/31439), so if you get lifetime errors, please
-roll back the change until that issue is fixed.
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1341,20 +1583,24 @@ roll back the change until that issue is fixed.
 
 **Default level:** Warn
 
-**What it does:** This lint checks for binding a unit value.
+**What it does:** Checks for binding a unit value.
 
-**Why is this bad?** A unit value cannot usefully be used anywhere. So binding one is kind of pointless.
+**Why is this bad?** A unit value cannot usefully be used anywhere. So
+binding one is kind of pointless.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `let x = { 1; };`
+**Example:**
+```rust
+let x = { 1; };
+```
 
 # `linkedlist`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usage of any `LinkedList`, suggesting to use a `Vec` or
-a `VecDeque` (formerly called `RingBuf`).
+**What it does:** Checks for usage of any `LinkedList`, suggesting to use a
+`Vec` or a `VecDeque` (formerly called `RingBuf`).
 
 **Why is this bad?** Gankro says:
 
@@ -1368,8 +1614,8 @@ a `VecDeque` (formerly called `RingBuf`).
 > if you're doing a lot of insertion in the middle of the list, `RingBuf` can still be better
 > because of how expensive it is to seek to the middle of a `LinkedList`.
 
-**Known problems:** False positives – the instances where using a `LinkedList` makes sense are
-few and far between, but they can still happen.
+**Known problems:** False positives – the instances where using a
+`LinkedList` makes sense are few and far between, but they can still happen.
 
 **Example:**
 ```rust
@@ -1380,22 +1626,27 @@ let x = LinkedList::new();
 
 **Default level:** Warn
 
-**What it does:** This lint checks for boolean expressions that contain terminals that can be eliminated.
+**What it does:** Checks for boolean expressions that contain terminals that
+can be eliminated.
 
 **Why is this bad?** This is most likely a logic bug.
 
 **Known problems:** Ignores short circuiting behavior.
 
-**Example:** The `b` in `if a && b || a` is unnecessary because the expression is equivalent to `if a`
+**Example:**
+```rust
+if a && b || a { ... }
+```
+The `b` is unnecessary, the expression is equivalent to `if a`.
 
 # `manual_swap`
 
 **Default level:** Warn
 
-**What it does:** This lints manual swapping.
+**What it does:** Checks for manual swapping.
 
-**Why is this bad?** The `std::mem::swap` function exposes the intent better without
-deinitializing or copying either variable.
+**Why is this bad?** The `std::mem::swap` function exposes the intent better
+without deinitializing or copying either variable.
 
 **Known problems:** None.
 
@@ -1410,14 +1661,15 @@ a = t;
 
 **Default level:** Warn
 
-**What it does:** This lint warns about having too many variables whose name consists of a single character
+**What it does:** Checks for too many variables whose name consists of a
+single character.
 
-**Why is this bad?** It's hard to memorize what a variable means without a descriptive name.
+**Why is this bad?** It's hard to memorize what a variable means without a
+descriptive name.
 
 **Known problems:** None?
 
 **Example:**
-
 ```rust
 let (a, b, c, d, e, f, g) = (...);
 ```
@@ -1430,11 +1682,12 @@ let (a, b, c, d, e, f, g) = (...);
 
 **Default level:** Warn
 
-**What it does:** This lint checks for mapping clone() over an iterator.
+**What it does:** Checks for mapping `clone()` over an iterator.
 
-**Why is this bad?** It makes the code less readable.
+**Why is this bad?** It makes the code less readable than using the
+`.cloned()` adapter.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1445,13 +1698,13 @@ x.map(|e| e.clone());
 
 **Default level:** Warn
 
-**What it does:** This lint checks for uses of `contains_key` + `insert` on `HashMap` or
-`BTreeMap`.
+**What it does:** Checks for uses of `contains_key` + `insert` on `HashMap`
+or `BTreeMap`.
 
 **Why is this bad?** Using `entry` is more efficient.
 
 **Known problems:** Some false negatives, eg.:
-```
+```rust
 let k = &key;
 if !m.contains_key(k) { m.insert(k.clone(), v); }
 ```
@@ -1469,15 +1722,14 @@ m.entry(k).or_insert(v);
 
 **Default level:** Warn
 
-**What it does:** This lint checks for matches where match expression is a `bool`. It suggests
-to replace the expression with an `if...else` block.
+**What it does:** Checks for matches where match expression is a `bool`. It
+suggests to replace the expression with an `if...else` block.
 
 **Why is this bad?** It makes the code less readable.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
-
 ```rust
 let condition: bool = true;
 match condition {
@@ -1490,14 +1742,14 @@ match condition {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for overlapping match arms.
+**What it does:** Checks for overlapping match arms.
 
-**Why is this bad?** It is likely to be an error and if not, makes the code less obvious.
+**Why is this bad?** It is likely to be an error and if not, makes the code
+less obvious.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
-
 ```rust
 let x = 5;
 match x {
@@ -1511,17 +1763,16 @@ match x {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for matches where all arms match a reference, suggesting to
-remove the reference and deref the matched expression instead. It also checks for `if let &foo
-= bar` blocks.
+**What it does:** Checks for matches where all arms match a reference,
+suggesting to remove the reference and deref the matched expression
+instead. It also checks for `if let &foo = bar` blocks.
 
-**Why is this bad?** It just makes the code less readable. That reference destructuring adds
-nothing to the code.
+**Why is this bad?** It just makes the code less readable. That reference
+destructuring adds nothing to the code.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
-
 ```rust
 match x {
     &A(ref y) => foo(y),
@@ -1534,10 +1785,10 @@ match x {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `match` with identical arm bodies.
+**What it does:** Checks for `match` with identical arm bodies.
 
-**Why is this bad?** This is probably a copy & paste error. If arm bodies are the same on
-purpose, you can factor them
+**Why is this bad?** This is probably a copy & paste error. If arm bodies
+are the same on purpose, you can factor them
 [using `|`](https://doc.rust-lang.org/book/patterns.html#multiple-patterns).
 
 **Known problems:** False positive possible with order dependent `match`
@@ -1573,10 +1824,10 @@ match foo {
 
 **Default level:** Allow
 
-**What it does:** This lint checks for usage of `std::mem::forget(t)` where `t` is `Drop`.
+**What it does:** Checks for usage of `std::mem::forget(t)` where `t` is `Drop`.
 
-**Why is this bad?** `std::mem::forget(t)` prevents `t` from running its destructor, possibly
-causing leaks
+**Why is this bad?** `std::mem::forget(t)` prevents `t` from running its
+destructor, possibly causing leaks.
 
 **Known problems:** None.
 
@@ -1589,39 +1840,117 @@ mem::forget(Rc::new(55)))
 
 **Default level:** Warn
 
-**What it does:** This lint checks for expressions where `std::cmp::min` and `max` are used to
-clamp values, but switched so that the result is constant.
+**What it does:** Checks for expressions where `std::cmp::min` and `max` are
+used to clamp values, but switched so that the result is constant.
 
-**Why is this bad?** This is in all probability not the intended outcome. At the least it hurts
-readability of the code.
+**Why is this bad?** This is in all probability not the intended outcome. At
+the least it hurts readability of the code.
 
 **Known problems:** None
 
-**Example:** `min(0, max(100, x))` will always be equal to `0`. Probably the author meant to
-clamp the value between 0 and 100, but has erroneously swapped `min` and `max`.
+**Example:**
+```rust
+min(0, max(100, x))
+```
+It will always be equal to `0`. Probably the author meant to clamp the value
+between 0 and 100, but has erroneously swapped `min` and `max`.
+
+# `misrefactored_assign_op`
+
+**Default level:** Warn
+
+**What it does:** Checks for `a op= a op b` or `a op= b op a` patterns.
+
+**Why is this bad?** Most likely these are bugs where one meant to write `a op= b`.
+
+**Known problems:** Someone might actually mean `a op= a op b`, but that
+should rather be written as `a = (2 * a) op b` where applicable.
+
+**Example:**
+```rust
+let mut a = 5;
+...
+a += a + b;
+```
+
+# `missing_docs_in_private_items`
+
+**Default level:** Allow
+
+**What it does:** Warns if there is missing doc for any documentable item (public or private).
+
+**Why is this bad?** Doc is good. *rustc* has a `MISSING_DOCS` allowed-by-default lint for
+public members, but has no way to enforce documentation of private items. This lint fixes that.
+
+**Known problems:** None.
+
+# `mixed_case_hex_literals`
+
+**Default level:** Warn
+
+**What it does:** Warns on hexadecimal literals with mixed-case letter digits.
+
+**Why is this bad?** It looks confusing.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let y = 0x1a9BAcD;
+```
+
+# `module_inception`
+
+**Default level:** Warn
+
+**What it does:** Checks for modules that have the same name as their parent module
+
+**Why is this bad?** A typical beginner mistake is to have `mod foo;` and again `mod foo { .. }` in `foo.rs`.
+                     The expectation is that items inside the inner `mod foo { .. }` are then available
+                     through `foo::x`, but they are only available through `foo::foo::x`.
+                     If this is done on purpose, it would be better to choose a more representative module name.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+// lib.rs
+mod foo;
+// foo.rs
+mod foo {
+    ...
+}
+```
 
 # `modulo_one`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for getting the remainder of a division by one.
+**What it does:** Checks for getting the remainder of a division by one.
 
-**Why is this bad?** The result can only ever be zero. No one will write such code deliberately, unless trying to win an Underhanded Rust Contest. Even for that contest, it's probably a bad idea. Use something more underhanded.
+**Why is this bad?** The result can only ever be zero. No one will write
+such code deliberately, unless trying to win an Underhanded Rust
+Contest. Even for that contest, it's probably a bad idea. Use something more
+underhanded.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `x % 1`
+**Example:**
+```rust
+x % 1
+```
 
 # `mut_mut`
 
 **Default level:** Allow
 
-**What it does:** This lint checks for instances of `mut mut` references.
+**What it does:** Checks for instances of `mut mut` references.
 
-**Why is this bad?** Multiple `mut`s don't add anything meaningful to the source. This is
-either a copy'n'paste error, or it shows a fundamental misunderstanding of references)
+**Why is this bad?** Multiple `mut`s don't add anything meaningful to the
+source. This is either a copy'n'paste error, or it shows a fundamental
+misunderstanding of references.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1632,13 +1961,15 @@ let x = &mut &mut y;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usages of `Mutex<X>` where an atomic will do.
+**What it does:** Checks for usages of `Mutex<X>` where an atomic will do.
 
-**Why is this bad?** Using a mutex just to make access to a plain bool or reference sequential
-is shooting flies with cannons. `std::atomic::AtomicBool` and `std::atomic::AtomicPtr` are
-leaner and faster.
+**Why is this bad?** Using a mutex just to make access to a plain bool or
+reference sequential is shooting flies with cannons.
+`std::atomic::AtomicBool` and `std::atomic::AtomicPtr` are leaner and
+faster.
 
-**Known problems:** This lint cannot detect if the mutex is actually used for waiting before a critical section.
+**Known problems:** This lint cannot detect if the mutex is actually used
+for waiting before a critical section.
 
 **Example:**
 ```rust
@@ -1649,12 +1980,13 @@ let x = Mutex::new(&y);
 
 **Default level:** Allow
 
-**What it does:** This lint checks for usages of `Mutex<X>` where `X` is an integral type.
+**What it does:** Checks for usages of `Mutex<X>` where `X` is an integral type.
 
 **Why is this bad?** Using a mutex just to make access to a plain integer sequential is
 shooting flies with cannons. `std::atomic::usize` is leaner and faster.
 
-**Known problems:** This lint cannot detect if the mutex is actually used for waiting before a critical section.
+**Known problems:** This lint cannot detect if the mutex is actually used
+for waiting before a critical section.
 
 **Example:**
 ```rust
@@ -1665,14 +1997,15 @@ let x = Mutex::new(0usize);
 
 **Default level:** Warn
 
-**What it does:** This lint checks for expressions of the form `if c { true } else { false }`
+**What it does:** Checks for expressions of the form `if c { true } else { false }`
 (or vice versa) and suggest using the condition directly.
 
 **Why is this bad?** Redundant code.
 
-**Known problems:** Maybe false positives: Sometimes, the two branches are painstakingly
-documented (which we of course do not detect), so they *may* have some value. Even then, the
-documentation can be rewritten to match the shorter code.
+**Known problems:** Maybe false positives: Sometimes, the two branches are
+painstakingly documented (which we of course do not detect), so they *may*
+have some value. Even then, the documentation can be rewritten to match the
+shorter code.
 
 **Example:**
 ```rust
@@ -1683,12 +2016,13 @@ if x { false } else { true }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for address of operations (`&`) that are going to be
-dereferenced immediately by the compiler
+**What it does:** Checks for address of operations (`&`) that are going to
+be dereferenced immediately by the compiler.
 
-**Why is this bad?** Suggests that the receiver of the expression borrows the expression.
+**Why is this bad?** Suggests that the receiver of the expression borrows
+the expression.
 
-**Known problems:**
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1699,14 +2033,15 @@ let x: &i32 = &&&&&&5;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for lifetime annotations which can be removed by relying on
-lifetime elision.
+**What it does:** Checks for lifetime annotations which can be removed by
+relying on lifetime elision.
 
-**Why is this bad?** The additional lifetimes make the code look more complicated, while there
-is nothing out of the ordinary going on. Removing them leads to more readable code.
+**Why is this bad?** The additional lifetimes make the code look more
+complicated, while there is nothing out of the ordinary going on. Removing
+them leads to more readable code.
 
-**Known problems:** Potential false negatives: we bail out if the function has a `where` clause
-where lifetimes are mentioned.
+**Known problems:** Potential false negatives: we bail out if the function
+has a `where` clause where lifetimes are mentioned.
 
 **Example:**
 ```rust
@@ -1717,13 +2052,13 @@ fn in_and_out<'a>(x: &'a u8, y: u8) -> &'a u8 { x }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for looping over the range of `0..len` of some collection
-just to get the values by index.
+**What it does:** Checks for looping over the range of `0..len` of some
+collection just to get the values by index.
 
-**Why is this bad?** Just iterating the collection itself makes the intent more clear and is
-probably faster.
+**Why is this bad?** Just iterating the collection itself makes the intent
+more clear and is probably faster.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1736,13 +2071,12 @@ for i in 0..vec.len() {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for return statements at the end of a block.
+**What it does:** Checks for return statements at the end of a block.
 
-**Why is this bad?** Removing the `return` and semicolon will make the code more rusty.
+**Why is this bad?** Removing the `return` and semicolon will make the code
+more rusty.
 
-**Known problems:** Following this lint's advice may currently run afoul of Rust issue
-[#31439](https://github.com/rust-lang/rust/issues/31439), so if you get lifetime errors, please
-roll back the change until that issue is fixed.
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1753,9 +2087,11 @@ fn foo(x: usize) { return x; }
 
 **Default level:** Warn
 
-**What it does:** This lint warns on needlessly including a base struct on update when all fields are changed anyway.
+**What it does:** Checks for needlessly including a base struct on update
+when all fields are changed anyway.
 
-**Why is this bad?** This will cost resources (because the base has to be somewhere), and make the code less readable.
+**Why is this bad?** This will cost resources (because the base has to be
+somewhere), and make the code less readable.
 
 **Known problems:** None.
 
@@ -1772,7 +2108,7 @@ Point { x: 1, y: 0, ..zero_point }
 
 **Why is this bad?** It's more readable to just negate.
 
-**Known problems:** This only catches integers (for now)
+**Known problems:** This only catches integers (for now).
 
 **Example:**
 ```rust
@@ -1783,9 +2119,10 @@ x * -1
 
 **Default level:** Warn
 
-**What it does:** This lint warns about `new` not returning `Self`.
+**What it does:** Checks for `new` not returning `Self`.
 
-**Why is this bad?** As a convention, `new` methods are used to make a new instance of a type.
+**Why is this bad?** As a convention, `new` methods are used to make a new
+instance of a type.
 
 **Known problems:** None.
 
@@ -1801,13 +2138,13 @@ impl Foo {
 
 **Default level:** Warn
 
-**What it does:** This lints about type with a `fn new() -> Self` method
-and no implementation of
-[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
+**What it does:** Checks for types with a `fn new() -> Self` method and no
+implementation of
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html).
 
-**Why is this bad?** User might expect to be able to use
-[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
-as the type can be constructed without arguments.
+**Why is this bad?** The user might expect to be able to use
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html) as the
+type can be constructed without arguments.
 
 **Known problems:** Hopefully none.
 
@@ -1835,20 +2172,20 @@ impl Default for Foo {
 }
 ```
 
-You can also have `new()` call `Default::default()`
+You can also have `new()` call `Default::default()`.
 
 # `new_without_default_derive`
 
 **Default level:** Warn
 
-**What it does:** This lints about type with a `fn new() -> Self` method
+**What it does:** Checks for types with a `fn new() -> Self` method
 and no implementation of
-[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html),
+where the `Default` can be derived by `#[derive(Default)]`.
 
-**Why is this bad?** User might expect to be able to use
-[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html)
-as the type can be
-constructed without arguments.
+**Why is this bad?** The user might expect to be able to use
+[`Default`](https://doc.rust-lang.org/std/default/trait.Default.html) as the
+type can be constructed without arguments.
 
 **Known problems:** Hopefully none.
 
@@ -1864,16 +2201,17 @@ impl Foo {
 }
 ```
 
-Just prepend `#[derive(Default)]` before the `struct` definition
+Just prepend `#[derive(Default)]` before the `struct` definition.
 
 # `no_effect`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for statements which have no effect.
+**What it does:** Checks for statements which have no effect.
 
-**Why is this bad?** Similar to dead code, these statements are actually executed. However, as
-they have no effect, all they do is make the code less readable.
+**Why is this bad?** Similar to dead code, these statements are actually
+executed. However, as they have no effect, all they do is make the code less
+readable.
 
 **Known problems:** None.
 
@@ -1886,14 +2224,15 @@ they have no effect, all they do is make the code less readable.
 
 **Default level:** Allow
 
-**What it does:** This lint checks for non-ASCII characters in string literals.
+**What it does:** Checks for non-ASCII characters in string literals.
 
-**Why is this bad?** Yeah, we know, the 90's called and wanted their charset back. Even so,
-there still are editors and other programs out there that don't work well with Unicode. So if
-the code is meant to be used internationally, on multiple operating systems, or has other
-portability requirements, activating this lint could be useful.
+**Why is this bad?** Yeah, we know, the 90's called and wanted their charset
+back. Even so, there still are editors and other programs out there that
+don't work well with Unicode. So if the code is meant to be used
+internationally, on multiple operating systems, or has other portability
+requirements, activating this lint could be useful.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1904,25 +2243,32 @@ let x = "Hä?"
 
 **Default level:** Allow
 
-**What it does:** This lint checks for boolean expressions that can be written more concisely.
+**What it does:** Checks for boolean expressions that can be written more
+concisely.
 
-**Why is this bad?** Readability of boolean expressions suffers from unnecessary duplication.
+**Why is this bad?** Readability of boolean expressions suffers from
+unnecessary duplication.
 
-**Known problems:** Ignores short circuiting behavior of `||` and `&&`. Ignores `|`, `&` and `^`.
+**Known problems:** Ignores short circuiting behavior of `||` and
+`&&`. Ignores `|`, `&` and `^`.
 
-**Example:** `if a && true` should be `if a` and `!(a == b)` should be `a != b`
+**Example:**
+```rust
+if a && true  // should be: if a
+if !(a == b)  // should be: if a != b
+```
 
 # `nonsensical_open_options`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for duplicate open options as well as combinations that make
-no sense.
+**What it does:** Checks for duplicate open options as well as combinations
+that make no sense.
 
-**Why is this bad?** In the best case, the code will be harder to read than necessary. I don't
-know the worst case.
+**Why is this bad?** In the best case, the code will be harder to read than
+necessary. I don't know the worst case.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -1933,21 +2279,22 @@ OpenOptions::new().read(true).truncate(true)
 
 **Default level:** Warn
 
-**What it does:** Check for public functions that dereferences raw pointer arguments but are
-not marked unsafe.
+**What it does:** Checks for public functions that dereferences raw pointer
+arguments but are not marked unsafe.
 
-**Why is this bad?** The function should probably be marked `unsafe`, since for an arbitrary
-raw pointer, there is no way of telling for sure if it is valid.
+**Why is this bad?** The function should probably be marked `unsafe`, since
+for an arbitrary raw pointer, there is no way of telling for sure if it is
+valid.
 
 **Known problems:**
 
-* It does not check functions recursively so if the pointer is passed to a private non-
-`unsafe` function which does the dereferencing, the lint won't trigger.
-* It only checks for arguments whose type are raw pointers, not raw pointers got from an
-argument in some other way (`fn foo(bar: &[*const u8])` or `some_argument.get_raw_ptr()`).
+* It does not check functions recursively so if the pointer is passed to a
+private non-`unsafe` function which does the dereferencing, the lint won't trigger.
+* It only checks for arguments whose type are raw pointers, not raw pointers
+got from an argument in some other way (`fn foo(bar: &[*const u8])` or
+`some_argument.get_raw_ptr()`).
 
 **Example:**
-
 ```rust
 pub fn foo(x: *const u8) { println!("{}", unsafe { *x }); }
 ```
@@ -1956,10 +2303,10 @@ pub fn foo(x: *const u8) { println!("{}", unsafe { *x }); }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usage of `ok().expect(..)`.
+**What it does:** Checks for usage of `ok().expect(..)`.
 
-**Why is this bad?** Because you usually call `expect()` on the `Result` directly to get a good
-error message.
+**Why is this bad?** Because you usually call `expect()` on the `Result`
+directly to get a better error message.
 
 **Known problems:** None.
 
@@ -1972,9 +2319,10 @@ x.ok().expect("why did I do this again?")
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usage of `_.map(_).unwrap_or(_)`.
+**What it does:** Checks for usage of `_.map(_).unwrap_or(_)`.
 
-**Why is this bad?** Readability, this can be written more concisely as `_.map_or(_, _)`.
+**Why is this bad?** Readability, this can be written more concisely as
+`_.map_or(_, _)`.
 
 **Known problems:** None.
 
@@ -1987,9 +2335,10 @@ x.map(|a| a + 1).unwrap_or(0)
 
 **Default level:** Warn
 
-**What it does:** This lint `Warn`s on `_.map(_).unwrap_or_else(_)`.
+**What it does:** Checks for usage of `_.map(_).unwrap_or_else(_)`.
 
-**Why is this bad?** Readability, this can be written more concisely as `_.map_or_else(_, _)`.
+**Why is this bad?** Readability, this can be written more concisely as
+`_.map_or_else(_, _)`.
 
 **Known problems:** None.
 
@@ -2002,13 +2351,14 @@ x.map(|a| a + 1).unwrap_or_else(some_function)
 
 **Default level:** Allow
 
-**What it does:** This lint checks for `.unwrap()` calls on `Option`s.
+**What it does:** Checks for `.unwrap()` calls on `Option`s.
 
-**Why is this bad?** Usually it is better to handle the `None` case, or to at least call
-`.expect(_)` with a more helpful message. Still, for a lot of quick-and-dirty code, `unwrap` is
-a good choice, which is why this lint is `Allow` by default.
+**Why is this bad?** Usually it is better to handle the `None` case, or to
+at least call `.expect(_)` with a more helpful message. Still, for a lot of
+quick-and-dirty code, `unwrap` is a good choice, which is why this lint is
+`Allow` by default.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2019,11 +2369,17 @@ x.unwrap()
 
 **Default level:** Warn
 
-**What it does:** This lint checks for calls to `.or(foo(..))`, `.unwrap_or(foo(..))`, etc., and
-suggests to use `or_else`, `unwrap_or_else`, etc., or `unwrap_or_default` instead.
+**What it does:** Checks for calls to `.or(foo(..))`, `.unwrap_or(foo(..))`,
+etc., and suggests to use `or_else`, `unwrap_or_else`, etc., or
+`unwrap_or_default` instead.
 
-**Why is this bad?** The function will always be called and potentially allocate an object
-in expressions such as:
+**Why is this bad?** The function will always be called and potentially
+allocate an object acting as the default.
+
+**Known problems:** If the function has side-effects, not calling it will
+change the semantic of the program, but you shouldn't rely on that anyway.
+
+**Example:**
 ```rust
 foo.unwrap_or(String::new())
 ```
@@ -2036,21 +2392,17 @@ or
 foo.unwrap_or_default()
 ```
 
-**Known problems:** If the function as side-effects, not calling it will change the semantic of
-the program, but you shouldn't rely on that anyway.
-
 # `out_of_bounds_indexing`
 
 **Default level:** Deny
 
-**What it does:** Check for out of bounds array indexing with a constant index.
+**What it does:** Checks for out of bounds array indexing with a constant index.
 
 **Why is this bad?** This will always panic at runtime.
 
 **Known problems:** Hopefully none.
 
 **Example:**
-
 ```rust
 let x = [1,2,3,4];
 ...
@@ -2067,10 +2419,15 @@ x[9];
 
 **Default level:** Warn
 
-**What it does:** This lint checks for missing parameters in `panic!`.
+**What it does:** Checks for missing parameters in `panic!`.
 
-**Known problems:** Should you want to use curly brackets in `panic!` without any parameter,
-this lint will warn.
+**Why is this bad?** Contrary to the `format!` family of macros, there are
+two forms of `panic!`: if there are no parameters given, the first argument
+is not a format string and used literally. So while `format!("{}")` will
+fail to compile, `panic!("{}")` will not.
+
+**Known problems:** Should you want to use curly brackets in `panic!`
+without any parameter, this lint will warn.
 
 **Example:**
 ```rust
@@ -2081,18 +2438,19 @@ panic!("This `panic!` is probably missing a parameter there: {}");
 
 **Default level:** Warn
 
-**What it does:** This lint checks for operations where precedence may be unclear and suggests
-to add parentheses. Currently it catches the following:
+**What it does:** Checks for operations where precedence may be unclear
+and suggests to add parentheses. Currently it catches the following:
 * mixed usage of arithmetic and bit shifting/combining operators without parentheses
 * a "negative" numeric literal (which is really a unary `-` followed by a numeric literal)
   followed by a method call
 
-**Why is this bad?** Because not everyone knows the precedence of those operators by heart, so
-expressions like these may trip others trying to reason about the code.
+**Why is this bad?** Not everyone knows the precedence of those operators by
+heart, so expressions like these may trip others trying to reason about the
+code.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Examples:**
+**Example:**
 * `1 << 2 + 3` equals 32, while `(1 << 2) + 3` equals 7
 * `-1i32.abs()` equals -1, while `(-1i32).abs()` equals 1
 
@@ -2100,17 +2458,33 @@ expressions like these may trip others trying to reason about the code.
 
 **Default level:** Allow
 
-**What it does:** This lint warns whenever you print on *stdout*. The purpose of this lint is
-to catch debugging remnants.
+**What it does:** Checks for printing on *stdout*. The purpose of this lint
+is to catch debugging remnants.
 
-**Why is this bad?** People often print on *stdout* while debugging an application and might
-forget to remove those prints afterward.
+**Why is this bad?** People often print on *stdout* while debugging an
+application and might forget to remove those prints afterward.
 
 **Known problems:** Only catches `print!` and `println!` calls.
 
 **Example:**
 ```rust
 println!("Hello world!");
+```
+
+# `print_with_newline`
+
+**Default level:** Warn
+
+**What it does:** This lint warns when you using `print!()` with a format string that
+ends in a newline.
+
+**Why is this bad?** You should use `println!()` instead, which appends the newline.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+print!("Hello {}!\n", name);
 ```
 
 # `ptr_arg`
@@ -2124,7 +2498,7 @@ the references are mutable.
 useful for no benefit; slices in the form of `&[T]` or `&str` usually suffice and can be
 obtained from other types, too.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2135,13 +2509,13 @@ fn foo(&Vec<u32>) { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for iterating over ranges with a `.step_by(0)`, which never
-terminates.
+**What it does:** Checks for iterating over ranges with a `.step_by(0)`,
+which never terminates.
 
-**Why is this bad?** This very much looks like an oversight, since with `loop { .. }` there is
-an obvious better way to endlessly loop.
+**Why is this bad?** This very much looks like an oversight, since with
+`loop { .. }` there is an obvious better way to endlessly loop.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2152,11 +2526,11 @@ for x in (5..5).step_by(0) { .. }
 
 **Default level:** Warn
 
-**What it does:** This lint checks for zipping a collection with the range of `0.._.len()`.
+**What it does:** Checks for zipping a collection with the range of `0.._.len()`.
 
 **Why is this bad?** The code is better expressed with `.enumerate()`.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2167,23 +2541,26 @@ x.iter().zip(0..x.len())
 
 **Default level:** Warn
 
-**What it does:** This lint checks for closures which just call another function where the
-function can be called directly. `unsafe` functions or calls where types get adjusted are
-ignored.
+**What it does:** Checks for closures which just call another function where
+the function can be called directly. `unsafe` functions or calls where types
+get adjusted are ignored.
 
-**Why is this bad?** Needlessly creating a closure just costs heap space and adds code for no
-benefit.
+**Why is this bad?** Needlessly creating a closure adds code for no benefit
+and gives the optimizer more work.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `xs.map(|x| foo(x))` where `foo(_)` is a plain function that takes the exact
-argument type of `x`.
+**Example:**
+```rust
+xs.map(|x| foo(x))
+```
+where `foo(_)` is a plain function that takes the exact argument type of `x`.
 
 # `redundant_closure_call`
 
 **Default level:** Warn
 
-**What it does:** This lint detects closures called in the same expression where they are defined.
+**What it does:** Detects closures called in the same expression where they are defined.
 
 **Why is this bad?** It is unnecessarily adding to the expression's complexity.
 
@@ -2198,14 +2575,14 @@ argument type of `x`.
 
 **Default level:** Warn
 
-**What it does:** This lint checks for patterns in the form `name @ _`.
+**What it does:** Checks for patterns in the form `name @ _`.
 
 **Why is this bad?** It's almost always more readable to just use direct bindings.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example**:
-```
+**Example:**
+```rust
 match v {
     Some(x) => (),
     y @ _   => (), // easier written as `y`,
@@ -2216,13 +2593,14 @@ match v {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for usage of `regex!(_)` which as of now is usually slower
-than `Regex::new(_)` unless called in a loop (which is a bad idea anyway).
+**What it does:** Checks for usage of `regex!(_)` which (as of now) is
+usually slower than `Regex::new(_)` unless called in a loop (which is a bad
+idea anyway).
 
-**Why is this bad?** Performance, at least for now. The macro version is likely to catch up
-long-term, but for now the dynamic version is faster.
+**Why is this bad?** Performance, at least for now. The macro version is
+likely to catch up long-term, but for now the dynamic version is faster.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2233,16 +2611,17 @@ regex!("foo|bar")
 
 **Default level:** Allow
 
-**What it does:** This lint checks for `.unwrap()` calls on `Result`s.
+**What it does:** Checks for `.unwrap()` calls on `Result`s.
 
-**Why is this bad?** `result.unwrap()` will let the thread panic on `Err` values. Normally, you
-want to implement more sophisticated error handling, and propagate errors upwards with `try!`.
+**Why is this bad?** `result.unwrap()` will let the thread panic on `Err`
+values. Normally, you want to implement more sophisticated error handling,
+and propagate errors upwards with `try!`.
 
-Even if you want to panic on errors, not all `Error`s implement good messages on display.
-Therefore it may be beneficial to look at the places where they may get displayed. Activate
-this lint to do just that.
+Even if you want to panic on errors, not all `Error`s implement good
+messages on display.  Therefore it may be beneficial to look at the places
+where they may get displayed. Activate this lint to do just that.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2253,18 +2632,19 @@ x.unwrap()
 
 **Default level:** Warn
 
-**What it does:** This lint checks for loops over ranges `x..y` where both `x` and `y` are
-constant and `x` is greater or equal to `y`, unless the range is reversed or has a negative
-`.step_by(_)`.
+**What it does:** Checks for loops over ranges `x..y` where both `x` and `y`
+are constant and `x` is greater or equal to `y`, unless the range is
+reversed or has a negative `.step_by(_)`.
 
-**Why is it bad?** Such loops will either be skipped or loop until wrap-around (in debug code,
-this may `panic!()`). Both options are probably not intended.
+**Why is it bad?** Such loops will either be skipped or loop until
+wrap-around (in debug code, this may `panic!()`). Both options are probably
+not intended.
 
-**Known problems:** The lint cannot catch loops over dynamically defined ranges. Doing this
-would require simulating all possible inputs and code paths through the program, which would be
-complex and error-prone.
+**Known problems:** The lint cannot catch loops over dynamically defined
+ranges. Doing this would require simulating all possible inputs and code
+paths through the program, which would be complex and error-prone.
 
-**Examples**:
+**Example:**
 ```rust
 for x in 5..10-5 { .. } // oops, stray `-`
 ```
@@ -2273,10 +2653,11 @@ for x in 5..10-5 { .. } // oops, stray `-`
 
 **Default level:** Warn
 
-**What it does:** This lint `Warn`s on an iterator search (such as `find()`, `position()`, or
-`rposition()`) followed by a call to `is_some()`.
+**What it does:** Checks for an iterator search (such as `find()`,
+`position()`, or `rposition()`) followed by a call to `is_some()`.
 
-**Why is this bad?** Readability, this can be written more concisely as `_.any(_)`.
+**Why is this bad?** Readability, this can be written more concisely as
+`_.any(_)`.
 
 **Known problems:** None.
 
@@ -2285,19 +2666,33 @@ for x in 5..10-5 { .. } // oops, stray `-`
 iter.find(|x| x == 0).is_some()
 ```
 
+# `serde_api_misuse`
+
+**Default level:** Warn
+
+**What it does:** Checks for mis-uses of the serde API.
+
+**Why is this bad?** Serde is very finnicky about how its API should be
+used, but the type system can't be used to enforce it (yet).
+
+**Known problems:** None.
+
+**Example:** Implementing `Visitor::visit_string` but not `Visitor::visit_str`.
+
 # `shadow_reuse`
 
 **Default level:** Allow
 
-**What it does:** This lint checks for bindings that shadow other bindings already in scope,
-while reusing the original value.
+**What it does:** Checks for bindings that shadow other bindings already in
+scope, while reusing the original value.
 
-**Why is this bad?** Not too much, in fact it's a common pattern in Rust code. Still, some
-argue that name shadowing like this hurts readability, because a value may be bound to
-different things depending on position in the code.
+**Why is this bad?** Not too much, in fact it's a common pattern in Rust
+code. Still, some argue that name shadowing like this hurts readability,
+because a value may be bound to different things depending on position in
+the code.
 
-**Known problems:** This lint, as the other shadowing related lints, currently only catches
-very simple patterns.
+**Known problems:** This lint, as the other shadowing related lints,
+currently only catches very simple patterns.
 
 **Example:**
 ```rust
@@ -2308,14 +2703,15 @@ let x = x + 1;
 
 **Default level:** Allow
 
-**What it does:** This lint checks for bindings that shadow other bindings already in scope,
-while just changing reference level or mutability.
+**What it does:** Checks for bindings that shadow other bindings already in
+scope, while just changing reference level or mutability.
 
-**Why is this bad?** Not much, in fact it's a very common pattern in Rust code. Still, some may
-opt to avoid it in their code base, they can set this lint to `Warn`.
+**Why is this bad?** Not much, in fact it's a very common pattern in Rust
+code. Still, some may opt to avoid it in their code base, they can set this
+lint to `Warn`.
 
-**Known problems:** This lint, as the other shadowing related lints, currently only catches
-very simple patterns.
+**Known problems:** This lint, as the other shadowing related lints,
+currently only catches very simple patterns.
 
 **Example:**
 ```rust
@@ -2326,16 +2722,17 @@ let x = &x;
 
 **Default level:** Allow
 
-**What it does:** This lint checks for bindings that shadow other bindings already in scope,
-either without a initialization or with one that does not even use the original value.
+**What it does:** Checks for bindings that shadow other bindings already in
+scope, either without a initialization or with one that does not even use
+the original value.
 
-**Why is this bad?** Name shadowing can hurt readability, especially in large code bases,
-because it is easy to lose track of the active binding at any place in the code. This can be
-alleviated by either giving more specific names to bindings ore introducing more scopes to
-contain the bindings.
+**Why is this bad?** Name shadowing can hurt readability, especially in
+large code bases, because it is easy to lose track of the active binding at
+any place in the code. This can be alleviated by either giving more specific
+names to bindings ore introducing more scopes to contain the bindings.
 
-**Known problems:** This lint, as the other shadowing related lints, currently only catches
-very simple patterns.
+**Known problems:** This lint, as the other shadowing related lints,
+currently only catches very simple patterns.
 
 **Example:**
 ```rust
@@ -2346,15 +2743,17 @@ let x = y; let x = z; // shadows the earlier binding
 
 **Default level:** Warn
 
-**What it does:** This lint checks for methods that should live in a trait implementation of a
-`std` trait (see [llogiq's blog post](http://llogiq.github.io/2015/07/30/traits.html) for
-further information) instead of an inherent implementation.
+**What it does:** Checks for methods that should live in a trait
+implementation of a `std` trait (see [llogiq's blog
+post](http://llogiq.github.io/2015/07/30/traits.html) for further
+information) instead of an inherent implementation.
 
-**Why is this bad?** Implementing the traits improve ergonomics for users of the code, often
-with very little cost. Also people seeing a `mul(..)` method may expect `*` to work equally, so
-you should have good reason to disappoint them.
+**Why is this bad?** Implementing the traits improve ergonomics for users of
+the code, often with very little cost. Also people seeing a `mul(...)` method
+may expect `*` to work equally, so you should have good reason to disappoint
+them.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2368,37 +2767,46 @@ impl X {
 
 **Default level:** Allow
 
-**What it does:** This lint warns about names that are very similar and thus confusing
+**What it does:** Checks for names that are very similar and thus confusing.
 
-**Why is this bad?** It's hard to distinguish between names that differ only by a single character
+**Why is this bad?** It's hard to distinguish between names that differ only
+by a single character.
 
 **Known problems:** None?
 
-**Example:** `checked_exp` and `checked_expr`
+**Example:**
+```rust
+let checked_exp = something;
+let checked_expr = something_else;
+```
 
 # `single_char_pattern`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for string methods that receive a single-character `str` as an argument, e.g. `_.split("x")`.
+**What it does:** Checks for string methods that receive a single-character
+`str` as an argument, e.g. `_.split("x")`.
 
-**Why is this bad?** Performing these methods using a `char` is faster than using a `str`.
+**Why is this bad?** Performing these methods using a `char` is faster than
+using a `str`.
 
 **Known problems:** Does not catch multi-byte unicode characters.
 
 **Example:**
-`_.split("x")` could be `_.split('x')`
+```rust
+_.split("x")` could be `_.split('x')
+```
 
 # `single_match`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for matches with a single arm where an `if let` will usually
-suffice.
+**What it does:** Checks for matches with a single arm where an `if let`
+will usually suffice.
 
 **Why is this bad?** Just readability – `if let` nests less than a `match`.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2412,12 +2820,12 @@ match x {
 
 **Default level:** Allow
 
-**What it does:** This lint checks for matches with a two arms where an `if let` will usually
-suffice.
+**What it does:** Checks for matches with a two arms where an `if let` will
+usually suffice.
 
 **Why is this bad?** Just readability – `if let` nests less than a `match`.
 
-**Known problems:** Personal style preferences may differ
+**Known problems:** Personal style preferences may differ.
 
 **Example:**
 ```rust
@@ -2441,18 +2849,21 @@ specialized to be as efficient as `to_owned`.
 
 **Default level:** Allow
 
-**What it does:** The `string_add` lint matches all instances of `x + _` where `x` is of type
-`String`, but only if [`string_add_assign`](#string_add_assign) does *not* match.
+**What it does:** Checks for all instances of `x + _` where `x` is of type
+`String`, but only if [`string_add_assign`](#string_add_assign) does *not*
+match.
 
-**Why is this bad?** It's not bad in and of itself. However, this particular `Add`
-implementation is asymmetric (the other operand need not be `String`, but `x` does), while
-addition as mathematically defined is symmetric, also the `String::push_str(_)` function is a
-perfectly good replacement. Therefore some dislike it and wish not to have it in their code.
+**Why is this bad?** It's not bad in and of itself. However, this particular
+`Add` implementation is asymmetric (the other operand need not be `String`,
+but `x` does), while addition as mathematically defined is symmetric, also
+the `String::push_str(_)` function is a perfectly good replacement.
+Therefore some dislike it and wish not to have it in their code.
 
-That said, other people think that string addition, having a long tradition in other languages
-is actually fine, which is why we decided to make this particular lint `allow` by default.
+That said, other people think that string addition, having a long tradition
+in other languages is actually fine, which is why we decided to make this
+particular lint `allow` by default.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 
@@ -2465,10 +2876,11 @@ x + ", World"
 
 **Default level:** Allow
 
-**What it does:** This lint matches code of the form `x = x + y` (without `let`!).
+**What it does:** Checks for string appends of the form `x = x + y` (without
+`let`!).
 
-**Why is this bad?** It's not really bad, but some people think that the `.push_str(_)` method
-is more readable.
+**Why is this bad?** It's not really bad, but some people think that the
+`.push_str(_)` method is more readable.
 
 **Known problems:** None.
 
@@ -2483,14 +2895,15 @@ x = x + ", World";
 
 **Default level:** Warn
 
-**What it does:** This lint matches the `as_bytes` method called on string
-literals that contain only ASCII characters.
+**What it does:** Checks for the `as_bytes` method called on string literals
+that contain only ASCII characters.
 
-**Why is this bad?** Byte string literals (e.g. `b"foo"`) can be used instead. They are shorter
-but less discoverable than `as_bytes()`.
+**Why is this bad?** Byte string literals (e.g. `b"foo"`) can be used
+instead. They are shorter but less discoverable than `as_bytes()`.
+
+**Known Problems:** None.
 
 **Example:**
-
 ```rust
 let bs = "a byte string".as_bytes();
 ```
@@ -2509,11 +2922,12 @@ specialized to be as efficient as `clone`.
 
 **Default level:** Allow
 
-**What it does:** Warns on type names that are prefixed or suffixed by the containing module's name
+**What it does:** Detects type names that are prefixed or suffixed by the
+containing module's name.
 
-**Why is this bad?** It requires the user to type the module name twice
+**Why is this bad?** It requires the user to type the module name twice.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2526,7 +2940,7 @@ mod cake {
 
 **Default level:** Warn
 
-**What it does:** This lint looks for use of the non-existent `=*`, `=!` and `=-` operators.
+**What it does:** Checks for use of the non-existent `=*`, `=!` and `=-` operators.
 
 **Why is this bad?** This is either a typo of `*=`, `!=` or `-=` or confusing.
 
@@ -2541,11 +2955,11 @@ a =- 42; // confusing, should it be `a -= 42` or `a = -42`?
 
 **Default level:** Warn
 
-**What it does:** This lint checks for formatting of `else if`. It lints if the `else` and `if`
-are not on the same line or the `else` seems to be missing.
+**What it does:** Checks for formatting of `else if`. It lints if the `else`
+and `if` are not on the same line or the `else` seems to be missing.
 
-**Why is this bad?** This is probably some refactoring remnant, even if the code is correct, it
-might look confusing.
+**Why is this bad?** This is probably some refactoring remnant, even if the
+code is correct, it might look confusing.
 
 **Known problems:** None.
 
@@ -2566,11 +2980,11 @@ if bar { // this is the `else` block of the previous `if`, but should it be?
 
 **Default level:** Warn
 
-**What it does:** This lint checks for construction of a structure or tuple just to assign a
-value in it.
+**What it does:** Checks for construction of a structure or tuple just to
+assign a value in it.
 
-**Why is this bad?** Readability. If the structure is only created to be updated, why not write
-the structure you want in the first place?
+**Why is this bad?** Readability. If the structure is only created to be
+updated, why not write the structure you want in the first place?
 
 **Known problems:** None.
 
@@ -2583,10 +2997,10 @@ the structure you want in the first place?
 
 **Default level:** Warn
 
-**What it does:** This lint checks for getting the inner pointer of a temporary `CString`.
+**What it does:** Checks for getting the inner pointer of a temporary `CString`.
 
-**Why is this bad?** The inner pointer of a `CString` is only valid as long as the `CString` is
-alive.
+**Why is this bad?** The inner pointer of a `CString` is only valid as long
+as the `CString` is alive.
 
 **Known problems:** None.
 
@@ -2609,16 +3023,15 @@ unsafe {
 
 **Default level:** Warn
 
-**What it does:** Check for functions with too many parameters.
+**What it does:** Checks for functions with too many parameters.
 
-**Why is this bad?** Functions with lots of parameters are considered bad style and reduce
-readability (“what does the 5th parameter mean?”). Consider grouping some parameters into a
-new type.
+**Why is this bad?** Functions with lots of parameters are considered bad
+style and reduce readability (“what does the 5th parameter mean?”). Consider
+grouping some parameters into a new type.
 
 **Known problems:** None.
 
 **Example:**
-
 ```rust
 fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .. }
 ```
@@ -2631,19 +3044,20 @@ fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .
 
 **Default level:** Warn
 
-**What it does:** This lint checks for function arguments and let bindings denoted as `ref`.
+**What it does:** Checks for function arguments and let bindings denoted as `ref`.
 
-**Why is this bad?** The `ref` declaration makes the function take an owned value, but turns
-the argument into a reference (which means that the value is destroyed when exiting the
-function). This adds not much value: either take a reference type, or take an owned value and
-create references in the body.
+**Why is this bad?** The `ref` declaration makes the function take an owned
+value, but turns the argument into a reference (which means that the value
+is destroyed when exiting the function). This adds not much value: either
+take a reference type, or take an owned value and create references in the
+body.
 
-For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The type of `x` is more
-obvious with the former.
+For let bindings, `let x = &foo;` is preferred over `let ref x = foo`. The
+type of `x` is more obvious with the former.
 
-**Known problems:** If the argument is dereferenced within the function, removing the `ref`
-will lead to errors. This can be fixed by removing the dereferences, e.g. changing `*x` to `x`
-within the function.
+**Known problems:** If the argument is dereferenced within the function,
+removing the `ref` will lead to errors. This can be fixed by removing the
+dereferences, e.g. changing `*x` to `x` within the function.
 
 **Example:**
 ```rust
@@ -2654,7 +3068,7 @@ fn foo(ref x: u8) -> bool { .. }
 
 **Default level:** Warn
 
-**What it does:*** This lint checks for transmutes from a pointer to a reference.
+**What it does:** Checks for transmutes from a pointer to a reference.
 
 **Why is this bad?** This can always be rewritten with `&` and `*`.
 
@@ -2671,13 +3085,14 @@ let _: &T = &*p;
 
 **Default level:** Warn
 
-**What it does:** This lint checks for trivial [regex] creation (with `Regex::new`,
+**What it does:** Checks for trivial [regex] creation (with `Regex::new`,
 `RegexBuilder::new` or `RegexSet::new`).
 
 [regex]: https://crates.io/crates/regex
 
-**Why is this bad?** This can likely be replaced by `==` or `str::starts_with`,
-`str::ends_with` or `std::contains` or other `str` methods.
+**Why is this bad?** Matching the regex can likely be replaced by `==` or
+`str::starts_with`, `str::ends_with` or `std::contains` or other `str`
+methods.
 
 **Known problems:** None.
 
@@ -2690,13 +3105,18 @@ Regex::new("^foobar")
 
 **Default level:** Warn
 
-**What it does:** This lint checks for types used in structs, parameters and `let` declarations above a certain complexity threshold.
+**What it does:** Checks for types used in structs, parameters and `let`
+declarations above a certain complexity threshold.
 
-**Why is this bad?** Too complex types make the code less readable. Consider using a `type` definition to simplify them.
+**Why is this bad?** Too complex types make the code less readable. Consider
+using a `type` definition to simplify them.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }`
+**Example:**
+```rust
+struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }
+```
 
 **Configuration:** This lint has the following configuration variables:
 
@@ -2706,41 +3126,52 @@ Regex::new("^foobar")
 
 **Default level:** Allow
 
-**What it does:** This lint checks for string literals that contain Unicode in a form that is
-not equal to its [NFC-recomposition](http://www.unicode.org/reports/tr15/#Norm_Forms).
+**What it does:** Checks for string literals that contain Unicode in a form
+that is not equal to its
+[NFC-recomposition](http://www.unicode.org/reports/tr15/#Norm_Forms).
 
-**Why is this bad?** If such a string is compared to another, the results may be surprising.
+**Why is this bad?** If such a string is compared to another, the results
+may be surprising.
 
-**Known problems** None
+**Known problems** None.
 
-**Example:** You may not see it, but “à” and “à” aren't the same string. The former when
-escaped is actually `"a\u{300}"` while the latter is `"\u{e0}"`.
+**Example:** You may not see it, but “à” and “à” aren't the same string. The
+former when escaped is actually `"a\u{300}"` while the latter is `"\u{e0}"`.
 
 # `unit_cmp`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for comparisons to unit.
+**What it does:** Checks for comparisons to unit.
 
-**Why is this bad?** Unit is always equal to itself, and thus is just a clumsily written constant. Mostly this happens when someone accidentally adds semicolons at the end of the operands.
+**Why is this bad?** Unit is always equal to itself, and thus is just a
+clumsily written constant. Mostly this happens when someone accidentally
+adds semicolons at the end of the operands.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example:** `if { foo(); } == { bar(); } { baz(); }` is equal to `{ foo(); bar(); baz(); }`
+**Example:**
+```rust
+if { foo(); } == { bar(); } { baz(); }
+```
+is equal to
+```rust
+{ foo(); bar(); baz(); }
+```
 
 # `unnecessary_mut_passed`
 
 **Default level:** Warn
 
-**What it does:** This lint detects giving a mutable reference to a function that only requires
-an immutable reference.
+**What it does:** Detects giving a mutable reference to a function that only
+requires an immutable reference.
 
-**Why is this bad?** The immutable reference rules out all other references to the value. Also
-the code misleads about the intent of the call site.
+**Why is this bad?** The immutable reference rules out all other references
+to the value. Also the code misleads about the intent of the call site.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example**
+**Example:**
 ```rust
 my_vec.push(&mut value)
 ```
@@ -2749,10 +3180,11 @@ my_vec.push(&mut value)
 
 **Default level:** Warn
 
-**What it does:** This lint checks for expression statements that can be reduced to a sub-expression
+**What it does:** Checks for expression statements that can be reduced to a
+sub-expression.
 
-**Why is this bad?** Expressions by themselves often have no side-effects. Having such
-expressions reduces readability.
+**Why is this bad?** Expressions by themselves often have no side-effects.
+Having such expressions reduces readability.
 
 **Known problems:** None.
 
@@ -2765,9 +3197,10 @@ compute_array()[0];
 
 **Default level:** Warn
 
-**What it does:** This lint checks for structure field patterns bound to wildcards.
+**What it does:** Checks for structure field patterns bound to wildcards.
 
-**Why is this bad?** Using `..` instead is shorter and leaves the focus on the fields that are actually bound.
+**Why is this bad?** Using `..` instead is shorter and leaves the focus on
+the fields that are actually bound.
 
 **Known problems:** None.
 
@@ -2780,9 +3213,11 @@ let { a: _, b: ref b, c: _ } = ..
 
 **Default level:** Warn
 
-**What it does:** This lint checks for imports that remove "unsafe" from an item's name
+**What it does:** Checks for imports that remove "unsafe" from an item's
+name.
 
-**Why is this bad?** Renaming makes it less clear which traits and structures are unsafe.
+**Why is this bad?** Renaming makes it less clear which traits and
+structures are unsafe.
 
 **Known problems:** None.
 
@@ -2792,6 +3227,21 @@ use std::cell::{UnsafeCell as TotallySafeCell};
 
 extern crate crossbeam;
 use crossbeam::{spawn_unsafe as spawn};
+```
+
+# `unseparated_literal_suffix`
+
+**Default level:** Allow
+
+**What it does:** Warns if literal suffixes are not separated by an underscore.
+
+**Why is this bad?** It is much less readable.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let y = 123832i32;
 ```
 
 # `unstable_as_mut_slice`
@@ -2816,12 +3266,13 @@ stable alternatives. `Vec::as_slice` has now been stabilized.
 
 **Default level:** Warn
 
-**What it does:** This lint checks for using `collect()` on an iterator without using the
-result.
+**What it does:** Checks for using `collect()` on an iterator without using
+the result.
 
-**Why is this bad?** It is more idiomatic to use a `for` loop over the iterator instead.
+**Why is this bad?** It is more idiomatic to use a `for` loop over the
+iterator instead.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2832,10 +3283,10 @@ vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();
 
 **Default level:** Warn
 
-**What it does:** This lint checks for unused labels.
+**What it does:** Checks for unused labels.
 
-**Why is this bad?** Maybe the label should be used in which case there is an error in the
-code or it should be removed.
+**Why is this bad?** Maybe the label should be used in which case there is
+an error in the code or it should be removed.
 
 **Known problems:** Hopefully none.
 
@@ -2851,12 +3302,14 @@ fn unused_label() {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for lifetimes in generics that are never used anywhere else.
+**What it does:** Checks for lifetimes in generics that are never used
+anywhere else.
 
-**Why is this bad?** The additional lifetimes make the code look more complicated, while there
-is nothing out of the ordinary going on. Removing them leads to more readable code.
+**Why is this bad?** The additional lifetimes make the code look more
+complicated, while there is nothing out of the ordinary going on. Removing
+them leads to more readable code.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2867,11 +3320,11 @@ fn unused_lifetime<'a>(x: u8) { .. }
 
 **Default level:** Allow
 
-**What it does:** This lint warns whenever you use `Debug` formatting. The purpose of this lint
-is to catch debugging remnants.
+**What it does:** Checks for use of `Debug` formatting. The purpose of this
+lint is to catch debugging remnants.
 
-**Why is this bad?** The purpose of the `Debug` trait is to facilitate debugging Rust code. It
-should not be used in in user-facing output.
+**Why is this bad?** The purpose of the `Debug` trait is to facilitate
+debugging Rust code. It should not be used in in user-facing output.
 
 **Example:**
 ```rust
@@ -2882,42 +3335,66 @@ println!("{:?}", foo);
 
 **Default level:** Allow
 
-**What it does:** This lint checks for the use of bindings with a single leading underscore
+**What it does:** Checks for the use of bindings with a single leading underscore.
 
-**Why is this bad?** A single leading underscore is usually used to indicate that a binding
-will not be used. Using such a binding breaks this expectation.
+**Why is this bad?** A single leading underscore is usually used to indicate
+that a binding will not be used. Using such a binding breaks this
+expectation.
 
-**Known problems:** The lint does not work properly with desugaring and macro, it has been
-allowed in the mean time.
+**Known problems:** The lint does not work properly with desugaring and
+macro, it has been allowed in the mean time.
 
-**Example**:
-```
+**Example:**
+```rust
 let _x = 0;
 let y = _x + 1; // Here we are using `_x`, even though it has a leading underscore.
                 // We should rename `_x` to `x`
+```
+
+# `useless_attribute`
+
+**Default level:** Warn
+
+**What it does:** Checks for `extern crate` and `use` items annotated with lint attributes
+
+**Why is this bad?** Lint attributes have no effect on crate imports. Most likely a `!` was forgotten
+
+**Known problems:** Technically one might allow `unused_import` on a `use` item, but it's easier to remove the unused item.
+
+**Example:**
+```rust
+#[deny(dead_code)]
+extern crate foo;
+#[allow(unused_import)]
+use foo::bar;
 ```
 
 # `useless_format`
 
 **Default level:** Warn
 
-**What it does:** This lints about use of `format!("string literal with no argument")` and
-`format!("{}", foo)` where `foo` is a string.
+**What it does:** Checks for the use of `format!("string literal with no
+argument")` and `format!("{}", foo)` where `foo` is a string.
 
-**Why is this bad?** There is no point of doing that. `format!("too")` can be replaced by
-`"foo".to_owned()` if you really need a `String`. The even worse `&format!("foo")` is often
-encountered in the wild. `format!("{}", foo)` can be replaced by `foo.clone()` if `foo: String`
-or `foo.to_owned()` is `foo: &str`.
+**Why is this bad?** There is no point of doing that. `format!("too")` can
+be replaced by `"foo".to_owned()` if you really need a `String`. The even
+worse `&format!("foo")` is often encountered in the wild. `format!("{}",
+foo)` can be replaced by `foo.clone()` if `foo: String` or `foo.to_owned()`
+is `foo: &str`.
 
 **Known problems:** None.
 
-**Examples:** `format!("foo")` and `format!("{}", foo)`
+**Examples:**
+```rust
+format!("foo")
+format!("{}", foo)
+```
 
 # `useless_let_if_seq`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for variable declarations immediately followed by a
+**What it does:** Checks for variable declarations immediately followed by a
 conditional affectation.
 
 **Why is this bad?** This is not idiomatic Rust.
@@ -2961,11 +3438,11 @@ let baz = if bar() {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for transmutes to the original type of the object and
-transmutes that could be a cast.
+**What it does:** Checks for transmutes to the original type of the object
+and transmutes that could be a cast.
 
-**Why is this bad?** Readability. The code tricks people into thinking that something complex
-is going on
+**Why is this bad?** Readability. The code tricks people into thinking that
+something complex is going on.
 
 **Known problems:** None.
 
@@ -2978,7 +3455,8 @@ core::intrinsics::transmute(t) // where the result type is the same as `t`'s
 
 **Default level:** Warn
 
-**What it does:** This lint warns about using `&vec![..]` when using `&[..]` would be possible.
+**What it does:** Checks for usage of `&vec![..]` when using `&[..]` would
+be possible.
 
 **Why is this bad?** This is less efficient.
 
@@ -2993,15 +3471,14 @@ foo(&vec![1, 2])
 
 **Default level:** Warn
 
-**What it does:** This lint detects `loop + match` combinations that are easier written as a
-`while let` loop.
+**What it does:** Detects `loop + match` combinations that are easier
+written as a `while let` loop.
 
-**Why is this bad?** The `while let` loop is usually shorter and more readable
+**Why is this bad?** The `while let` loop is usually shorter and more readable.
 
-**Known problems:** Sometimes the wrong binding is displayed (#383)
+**Known problems:** Sometimes the wrong binding is displayed (#383).
 
 **Example:**
-
 ```rust
 loop {
     let x = match y {
@@ -3020,11 +3497,12 @@ while let Some(x) = y {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `while let` expressions on iterators.
+**What it does:** Checks for `while let` expressions on iterators.
 
-**Why is this bad?** Readability. A simple `for` loop is shorter and conveys the intent better.
+**Why is this bad?** Readability. A simple `for` loop is shorter and conveys
+the intent better.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -3035,14 +3513,14 @@ while let Some(val) = iter() { .. }
 
 **Default level:** Allow
 
-**What it does:** This is the same as [`wrong_self_convention`](#wrong_self_convention), but
-for public items.
+**What it does:** This is the same as
+[`wrong_self_convention`](#wrong_self_convention), but for public items.
 
 **Why is this bad?** See [`wrong_self_convention`](#wrong_self_convention).
 
-**Known problems:** Actually *renaming* the function may break clients if the function is part
-of the public interface. In that case, be mindful of the stability guarantees you've given your
-users.
+**Known problems:** Actually *renaming* the function may break clients if
+the function is part of the public interface. In that case, be mindful of
+the stability guarantees you've given your users.
 
 **Example:**
 ```rust
@@ -3055,8 +3533,8 @@ impl X {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for methods with certain name prefixes and which doesn't
-match how self is taken. The actual rules are:
+**What it does:** Checks for methods with certain name prefixes and which
+doesn't match how self is taken. The actual rules are:
 
 |Prefix |`self` taken          |
 |-------|----------------------|
@@ -3066,13 +3544,13 @@ match how self is taken. The actual rules are:
 |`is_`  |`&self` or none       |
 |`to_`  |`&self`               |
 
-**Why is this bad?** Consistency breeds readability. If you follow the conventions, your users
-won't be surprised that they, e.g., need to supply a mutable reference to a `as_..` function.
+**Why is this bad?** Consistency breeds readability. If you follow the
+conventions, your users won't be surprised that they, e.g., need to supply a
+mutable reference to a `as_..` function.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example**
-
+**Example:**
 ```rust
 impl X {
     fn as_str(self) -> &str { .. }
@@ -3083,12 +3561,13 @@ impl X {
 
 **Default level:** Warn
 
-**What it does:** This lint checks for transmutes that can't ever be correct on any architecture
+**What it does:** Checks for transmutes that can't ever be correct on any
+architecture.
 
-**Why is this bad?** It's basically guaranteed to be undefined behaviour
+**Why is this bad?** It's basically guaranteed to be undefined behaviour.
 
-**Known problems:** When accessing C, users might want to store pointer sized objects in
-`extradata` arguments to save an allocation.
+**Known problems:** When accessing C, users might want to store pointer
+sized objects in `extradata` arguments to save an allocation.
 
 **Example:**
 ```rust
@@ -3099,26 +3578,61 @@ let ptr: *const T = core::intrinsics::transmute('x')`
 
 **Default level:** Warn
 
-**What it does:** This lint checks for `0.0 / 0.0`.
+**What it does:** Checks for `0.0 / 0.0`.
 
-**Why is this bad?** It's less readable than `std::f32::NAN` or `std::f64::NAN`
+**Why is this bad?** It's less readable than `std::f32::NAN` or `std::f64::NAN`.
 
-**Known problems:** None
+**Known problems:** None.
 
-**Example**
+**Example:**
 ```rust
 0.0f32 / 0.0
 ```
+
+# `zero_prefixed_literal`
+
+**Default level:** Warn
+
+**What it does:** Warns if an integral constant literal starts with `0`.
+
+**Why is this bad?** In some languages (including the infamous C language and most of its
+familly), this marks an octal constant. In Rust however, this is a decimal constant. This could
+be confusing for both the writer and a reader of the constant.
+
+**Known problems:** None.
+
+**Example:**
+
+In Rust:
+```rust
+fn main() {
+    let a = 0123;
+    println!("{}", a);
+}
+```
+
+prints `123`, while in C:
+
+```c
+#include <stdio.h>
+
+int main() {
+    int a = 0123;
+    printf("%d\n", a);
+}
+```
+
+prints `83` (as `83 == 0o123` while `123 == 0o173`).
 
 # `zero_width_space`
 
 **Default level:** Deny
 
-**What it does:** This lint checks for the Unicode zero-width space in the code.
+**What it does:** Checks for the Unicode zero-width space in the code.
 
-**Why is this bad?** Having an invisible character in the code makes for all sorts of April
-fools, but otherwise is very much frowned upon.
+**Why is this bad?** Having an invisible character in the code makes for all
+sorts of April fools, but otherwise is very much frowned upon.
 
-**Known problems:** None
+**Known problems:** None.
 
 **Example:** You don't see it, but there may be a zero-width space somewhere in this text.
