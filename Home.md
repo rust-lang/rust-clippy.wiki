@@ -3380,7 +3380,7 @@ argument")` and `format!("{}", foo)` where `foo` is a string.
 be replaced by `"foo".to_owned()` if you really need a `String`. The even
 worse `&format!("foo")` is often encountered in the wild. `format!("{}",
 foo)` can be replaced by `foo.clone()` if `foo: String` or `foo.to_owned()`
-is `foo: &str`.
+if `foo: &str`.
 
 **Known problems:** None.
 
