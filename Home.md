@@ -33,6 +33,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`crosspointer_transmute`](#crosspointer_transmute)
 [`cyclomatic_complexity`](#cyclomatic_complexity)
 [`deprecated_semver`](#deprecated_semver)
+[`deref_addrof`](#deref_addrof)
 [`derive_hash_xor_eq`](#derive_hash_xor_eq)
 [`diverging_sub_expression`](#diverging_sub_expression)
 [`doc_markdown`](#doc_markdown)
@@ -46,6 +47,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`eval_order_dependence`](#eval_order_dependence)
 [`expl_impl_clone_on_copy`](#expl_impl_clone_on_copy)
 [`explicit_counter_loop`](#explicit_counter_loop)
+[`explicit_into_iter_loop`](#explicit_into_iter_loop)
 [`explicit_iter_loop`](#explicit_iter_loop)
 [`extend_from_slice`](#extend_from_slice)
 [`filter_next`](#filter_next)
@@ -53,13 +55,17 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`for_kv_map`](#for_kv_map)
 [`for_loop_over_option`](#for_loop_over_option)
 [`for_loop_over_result`](#for_loop_over_result)
+[`get_unwrap`](#get_unwrap)
 [`identity_op`](#identity_op)
+[`if_let_redundant_pattern_matching`](#if_let_redundant_pattern_matching)
+[`if_let_some_result`](#if_let_some_result)
 [`if_same_then_else`](#if_same_then_else)
 [`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
 [`iter_next_loop`](#iter_next_loop)
 [`iter_nth`](#iter_nth)
+[`iter_skip_next`](#iter_skip_next)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
 [`let_and_return`](#let_and_return)
@@ -94,11 +100,10 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`nonsensical_open_options`](#nonsensical_open_options)
 [`not_unsafe_ptr_arg_deref`](#not_unsafe_ptr_arg_deref)
 [`ok_expect`](#ok_expect)
-[`option_map_unwrap_or`](#option_map_unwrap_or)
-[`option_map_unwrap_or_else`](#option_map_unwrap_or_else)
 [`or_fun_call`](#or_fun_call)
 [`overflow_check_conditional`](#overflow_check_conditional)
 [`panic_params`](#panic_params)
+[`partialeq_ne_impl`](#partialeq_ne_impl)
 [`precedence`](#precedence)
 [`print_with_newline`](#print_with_newline)
 [`ptr_arg`](#ptr_arg)
@@ -114,6 +119,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`should_implement_trait`](#should_implement_trait)
 [`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
+[`string_extend_chars`](#string_extend_chars)
 [`string_lit_as_bytes`](#string_lit_as_bytes)
 [`suspicious_assignment_formatting`](#suspicious_assignment_formatting)
 [`suspicious_else_formatting`](#suspicious_else_formatting)
@@ -165,6 +171,8 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`mutex_integer`](#mutex_integer)
 [`non_ascii_literal`](#non_ascii_literal)
 [`nonminimal_bool`](#nonminimal_bool)
+[`option_map_unwrap_or`](#option_map_unwrap_or)
+[`option_map_unwrap_or_else`](#option_map_unwrap_or_else)
 [`option_unwrap_used`](#option_unwrap_used)
 [`print_stdout`](#print_stdout)
 [`result_unwrap_used`](#result_unwrap_used)
@@ -345,7 +353,7 @@ let foo = 3.14;
 
 **Configuration:** This lint has the following configuration variables:
 
-* `blacklisted-names: Vec<String>`: The list of blacklisted names to lint about (defaults to `["foo", "bar", "baz"]`).
+* `blacklisted-names: Vec<String>`: The list of blacklisted names to lint about (defaults to `["foo", "bar", "baz", "quux"]`).
 
 # `block_in_if_condition_expr`
 
@@ -770,6 +778,24 @@ a valid semver. Failing that, the contained information is useless.
 fn something_else(..) { ... }
 ```
 
+# `deref_addrof`
+
+**Default level:** Warn
+
+**What it does:** Checks for usage of `*&` and `*&mut` in expressions.
+
+**Why is this bad?** Immediately dereferencing a reference is no-op and
+makes the code less clear.
+
+**Known problems:** Multiple dereference/addrof pairs are not handled so
+the suggested fix for `x = **&&y` is `x = *&y`, which is still incorrect.
+
+**Example:**
+```rust
+let a = f(*&mut b);
+let c = *&d;
+```
+
 # `derive_hash_xor_eq`
 
 **Default level:** Warn
@@ -841,7 +867,7 @@ fn doit(foo_bar) { .. }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "DirectX", "GPLv2", "GPLv3", "GitHub", "IPv4", "IPv6", "JavaScript", "NaN", "OAuth", "OpenGL", "TrueType"]`).
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "DirectX", "GPLv2", "GPLv3", "GitHub", "IPv4", "IPv6", "JavaScript", "NaN", "OAuth", "OpenGL", "TrueType", "iOS", "macOS"]`).
 
 # `double_neg`
 
@@ -1060,6 +1086,23 @@ for i in 0..v.len() { foo(v[i]);
 for i in 0..v.len() { bar(i, v[i]); }
 ```
 
+# `explicit_into_iter_loop`
+
+**Default level:** Warn
+
+**What it does:** Checks for loops on `y.into_iter()` where `y` will do, and
+suggests the latter.
+
+**Why is this bad?** Readability.
+
+**Known problems:** None
+
+**Example:**
+```rust
+// with `y` a `Vec` or slice:
+for x in y.into_iter() { .. }
+```
+
 # `explicit_iter_loop`
 
 **Default level:** Warn
@@ -1229,6 +1272,31 @@ This should be
 if let Ok(x) = result { .. }
 ```
 
+# `get_unwrap`
+
+**Default level:** Warn
+
+**What it does:** Checks for use of `.get().unwrap()` (or
+`.get_mut().unwrap`) on a standard library type which implements `Index`
+
+**Why is this bad?** Using the Index trait (`[]`) is more clear and more
+concise.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let some_vec = vec![0, 1, 2, 3];
+let last = some_vec.get(3).unwrap();
+*some_vec.get_mut(0).unwrap() = 1;
+```
+The correct use would be:
+```rust
+let some_vec = vec![0, 1, 2, 3];
+let last = some_vec[3];
+some_vec[0] = 1;
+```
+
 # `identity_op`
 
 **Default level:** Warn
@@ -1243,6 +1311,63 @@ meaning. So it just obscures what's going on. Delete it mercilessly.
 **Example:**
 ```rust
 x / 1 + 0 * 1 - 0 | 0
+```
+
+# `if_let_redundant_pattern_matching`
+
+**Default level:** Warn
+
+**What it does:*** Lint for redundant pattern matching over `Result` or `Option`
+
+**Why is this bad?** It's more concise and clear to just use the proper utility function
+
+**Known problems:** None.
+
+**Example:**
+
+```rust
+if let Ok(_) = Ok::<i32, i32>(42) {}
+if let Err(_) = Err::<i32, i32>(42) {}
+if let None = None::<()> {}
+if let Some(_) = Some(42) {}
+```
+
+The more idiomatic use would be:
+
+```rust
+if Ok::<i32, i32>(42).is_ok() {}
+if Err::<i32, i32>(42).is_err() {}
+if None::<()>.is_none() {}
+if Some(42).is_some() {}
+```
+
+
+# `if_let_some_result`
+
+**Default level:** Warn
+
+**What it does:*** Checks for unnecessary `ok()` in if let.
+
+**Why is this bad?** Calling `ok()` in if let is unnecessary, instead match on `Ok(pat)`
+
+**Known problems:** None.
+
+**Example:**
+```rust
+for result in iter {
+    if let Some(bench) = try!(result).parse().ok() {
+        vec.push(bench)
+    }
+}
+```
+Could be written:
+
+```rust
+for result in iter {
+    if let Ok(bench) = try!(result).parse() {
+        vec.push(bench)
+    }
+}
 ```
 
 # `if_not_else`
@@ -1520,6 +1645,29 @@ The correct use would be:
 let some_vec = vec![0, 1, 2, 3];
 let bad_vec = some_vec.get(3);
 let bad_slice = &some_vec[..].get(3);
+```
+
+# `iter_skip_next`
+
+**Default level:** Warn
+
+**What it does:** Checks for use of `.skip(x).next()` on iterators.
+
+**Why is this bad?** `.nth(x)` is cleaner
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let some_vec = vec![0, 1, 2, 3];
+let bad_vec = some_vec.iter().skip(3).next();
+let bad_slice = &some_vec[..].iter().skip(3).next();
+```
+The correct use would be:
+```rust
+let some_vec = vec![0, 1, 2, 3];
+let bad_vec = some_vec.iter().nth(3);
+let bad_slice = &some_vec[..].iter().nth(3);
 ```
 
 # `len_without_is_empty`
@@ -2317,7 +2465,7 @@ x.ok().expect("why did I do this again?")
 
 # `option_map_unwrap_or`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** Checks for usage of `_.map(_).unwrap_or(_)`.
 
@@ -2333,7 +2481,7 @@ x.map(|a| a + 1).unwrap_or(0)
 
 # `option_map_unwrap_or_else`
 
-**Default level:** Warn
+**Default level:** Allow
 
 **What it does:** Checks for usage of `_.map(_).unwrap_or_else(_)`.
 
@@ -2432,6 +2580,29 @@ without any parameter, this lint will warn.
 **Example:**
 ```rust
 panic!("This `panic!` is probably missing a parameter there: {}");
+```
+
+# `partialeq_ne_impl`
+
+**Default level:** Warn
+
+**What it does:** Checks for manual re-implementations of `PartialEq::ne`.
+
+**Why is this bad?** `PartialEq::ne` is required to always return the
+negated result of `PartialEq::eq`, which is exactly what the default
+implementation does. Therefore, there should never be any need to
+re-implement it.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+struct Foo;
+
+impl PartialEq for Foo {
+   fn eq(&self, other: &Foo) -> bool { ... }
+   fn ne(&self, other: &Foo) -> bool { !(self == other) }
+}
 ```
 
 # `precedence`
@@ -2793,9 +2964,7 @@ using a `str`.
 **Known problems:** Does not catch multi-byte unicode characters.
 
 **Example:**
-```rust
-_.split("x")` could be `_.split('x')
-```
+`_.split("x")` could be `_.split('x')
 
 # `single_match`
 
@@ -2811,7 +2980,7 @@ will usually suffice.
 **Example:**
 ```rust
 match x {
-    Some(ref foo) -> bar(foo),
+    Some(ref foo) => bar(foo),
     _ => ()
 }
 ```
@@ -2830,7 +2999,7 @@ usually suffice.
 **Example:**
 ```rust
 match x {
-    Some(ref foo) -> bar(foo),
+    Some(ref foo) => bar(foo),
     _ => bar(other_ref),
 }
 ```
@@ -2890,6 +3059,11 @@ x + ", World"
 let mut x = "Hello".to_owned();
 x = x + ", World";
 ```
+
+# `string_extend_chars`
+
+**Default level:** Warn
+
 
 # `string_lit_as_bytes`
 
