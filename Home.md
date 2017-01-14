@@ -7,6 +7,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cmp_nan`](#cmp_nan)
 [`invalid_regex`](#invalid_regex)
 [`out_of_bounds_indexing`](#out_of_bounds_indexing)
+[`unused_io_amount`](#unused_io_amount)
 [`zero_width_space`](#zero_width_space)
 
 **Those lints are Warn by default**:
@@ -38,6 +39,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`diverging_sub_expression`](#diverging_sub_expression)
 [`doc_markdown`](#doc_markdown)
 [`double_neg`](#double_neg)
+[`double_parens`](#double_parens)
 [`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
@@ -49,12 +51,12 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`explicit_counter_loop`](#explicit_counter_loop)
 [`explicit_into_iter_loop`](#explicit_into_iter_loop)
 [`explicit_iter_loop`](#explicit_iter_loop)
-[`extend_from_slice`](#extend_from_slice)
 [`filter_next`](#filter_next)
 [`float_cmp`](#float_cmp)
 [`for_kv_map`](#for_kv_map)
 [`for_loop_over_option`](#for_loop_over_option)
 [`for_loop_over_result`](#for_loop_over_result)
+[`forget_ref`](#forget_ref)
 [`get_unwrap`](#get_unwrap)
 [`identity_op`](#identity_op)
 [`if_let_redundant_pattern_matching`](#if_let_redundant_pattern_matching)
@@ -116,6 +118,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`reverse_range_loop`](#reverse_range_loop)
 [`search_is_some`](#search_is_some)
 [`serde_api_misuse`](#serde_api_misuse)
+[`short_circuit_statement`](#short_circuit_statement)
 [`should_implement_trait`](#should_implement_trait)
 [`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
@@ -175,6 +178,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`option_map_unwrap_or_else`](#option_map_unwrap_or_else)
 [`option_unwrap_used`](#option_unwrap_used)
 [`print_stdout`](#print_stdout)
+[`pub_enum_variant_names`](#pub_enum_variant_names)
 [`result_unwrap_used`](#result_unwrap_used)
 [`shadow_reuse`](#shadow_reuse)
 [`shadow_same`](#shadow_same)
@@ -192,6 +196,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 
 **Those lints are deprecated**:
 
+[`extend_from_slice`](#extend_from_slice)
 [`str_to_string`](#str_to_string)
 [`string_to_string`](#string_to_string)
 [`unstable_as_mut_slice`](#unstable_as_mut_slice)
@@ -552,7 +557,7 @@ as a one-time check to see where numerical wrapping can arise.
 **Example:**
 ```rust
 let y: i8 = -1;
-y as u64  // will return 18446744073709551615
+y as u128  // will return 18446744073709551615
 ```
 
 # `char_lit_as_u8`
@@ -693,7 +698,7 @@ makes code look more complex than it really is.
 **Known problems:** None.
 
 **Example:**
-```rust
+```rust,ignore
 if x {
     if y {
         …
@@ -713,7 +718,7 @@ if x {
 
 Should be written:
 
-```rust
+```rust.ignore
 if x && y {
     …
 }
@@ -865,10 +870,6 @@ for is limited, and there are still false positives.
 fn doit(foo_bar) { .. }
 ```
 
-**Configuration:** This lint has the following configuration variables:
-
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `["MiB", "GiB", "TiB", "PiB", "EiB", "DirectX", "GPLv2", "GPLv3", "GitHub", "IPv4", "IPv6", "JavaScript", "NaN", "OAuth", "OpenGL", "TrueType", "iOS", "macOS"]`).
-
 # `double_neg`
 
 **Default level:** Warn
@@ -883,6 +884,24 @@ decremented.
 **Example:**
 ```rust
 --x;
+```
+
+# `double_parens`
+
+**Default level:** Warn
+
+**What it does:** Checks for unnecessary double parentheses.
+
+**Why is this bad?** This makes code harder to read and might indicate a
+mistake.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+((0))
+foo((0))
+((1, 2))
 ```
 
 # `drop_ref`
@@ -1123,20 +1142,12 @@ for x in y.iter() { .. }
 
 # `extend_from_slice`
 
-**Default level:** Warn
+**Default level:** Deprecated
 
-**What it does:** Checks for usage of `.extend(s)` on a `Vec` to extend the
-vector by a slice.
+**What it does:** Nothing. This lint has been deprecated.
 
-**Why is this bad?** Since Rust 1.6, the `extend_from_slice(_)` method is
-stable and at least for now faster.
-
-**Known problems:** None.
-
-**Example:**
-```rust
-my_vec.extend(&xs)
-```
+**Deprecation reason:** This used to check for `Vec::extend`, which was slower than
+`Vec::extend_from_slice`. Thanks to specialization, this is no longer true.
 
 # `filter_map`
 
@@ -1270,6 +1281,25 @@ for x in result { .. }
 This should be
 ```rust
 if let Ok(x) = result { .. }
+```
+
+# `forget_ref`
+
+**Default level:** Warn
+
+**What it does:** Checks for calls to `std::mem::forget` with a reference
+instead of an owned value.
+
+**Why is this bad?** Calling `forget` on a reference will only forget the
+reference itself, which is a no-op. It will not forget the underlying referenced
+value, which is likely what was intended.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let x = Box::new(1);
+std::mem::forget(&x) // Should have been forget(x), x will still be dropped
 ```
 
 # `get_unwrap`
@@ -2053,10 +2083,13 @@ let y = 0x1a9BAcD;
 
 **What it does:** Checks for modules that have the same name as their parent module
 
-**Why is this bad?** A typical beginner mistake is to have `mod foo;` and again `mod foo { .. }` in `foo.rs`.
-                     The expectation is that items inside the inner `mod foo { .. }` are then available
+**Why is this bad?** A typical beginner mistake is to have `mod foo;` and again `mod foo { ..
+}` in `foo.rs`.
+The expectation is that items inside the inner `mod foo { .. }` are then
+available
                      through `foo::x`, but they are only available through `foo::foo::x`.
-                     If this is done on purpose, it would be better to choose a more representative module name.
+If this is done on purpose, it would be better to choose a more
+representative module name.
 
 **Known problems:** None.
 
@@ -2676,6 +2709,26 @@ obtained from other types, too.
 fn foo(&Vec<u32>) { .. }
 ```
 
+# `pub_enum_variant_names`
+
+**Default level:** Allow
+
+**What it does:** Detects enumeration variants that are prefixed or suffixed
+by the same characters.
+
+**Why is this bad?** Enumeration variant names should specify their variant,
+not repeat the enumeration name.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+enum Cake {
+    BlackForestCake,
+    HummingbirdCake,
+}
+```
+
 # `range_step_by_zero`
 
 **Default level:** Warn
@@ -2908,6 +2961,24 @@ currently only catches very simple patterns.
 **Example:**
 ```rust
 let x = y; let x = z; // shadows the earlier binding
+```
+
+# `short_circuit_statement`
+
+**Default level:** Warn
+
+**What it does:** Checks for the use of short circuit boolean conditions as a
+statement.
+
+**Why is this bad?** Using a short circuit boolean condition as a statement may
+hide the fact that the second part is executed or not depending on the outcome of
+the first part.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+f() && g();  // We should write `if f() { g(); }`.
 ```
 
 # `should_implement_trait`
@@ -3453,6 +3524,29 @@ iterator instead.
 vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();
 ```
 
+# `unused_io_amount`
+
+**Default level:** Deny
+
+**What it does:** Checks for unused written/read amount.
+
+**Why is this bad?** `io::Write::write` and `io::Read::read` are not guaranteed to
+process the entire buffer. They return how many bytes were processed, which might be smaller
+than a given buffer's length. If you don't need to deal with partial-write/read, use
+`write_all`/`read_exact` instead.
+
+**Known problems:** Detects only common patterns.
+
+**Example:**
+```rust,ignore
+use std::io;
+fn foo<W: io::Write>(w: &mut W) -> io::Result<()> {
+    // must be `w.write_all(b"foo")?;`
+    w.write(b"foo")?;
+    Ok(())
+}
+```
+
 # `unused_label`
 
 **Default level:** Warn
@@ -3531,9 +3625,11 @@ let y = _x + 1; // Here we are using `_x`, even though it has a leading undersco
 
 **What it does:** Checks for `extern crate` and `use` items annotated with lint attributes
 
-**Why is this bad?** Lint attributes have no effect on crate imports. Most likely a `!` was forgotten
+**Why is this bad?** Lint attributes have no effect on crate imports. Most likely a `!` was
+forgotten
 
-**Known problems:** Technically one might allow `unused_import` on a `use` item, but it's easier to remove the unused item.
+**Known problems:** Technically one might allow `unused_import` on a `use` item,
+but it's easier to remove the unused item.
 
 **Example:**
 ```rust
