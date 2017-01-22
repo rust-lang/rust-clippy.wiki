@@ -641,7 +641,8 @@ generics, not for using the `clone` method on a concrete type.
 **What it does:** Checks for comparisons to NaN.
 
 **Why is this bad?** NaN does not compare meaningfully to anything – not
-even itself – so those comparisons are simply wrong.
+even itself – so those comparisons are simply wrong. You should rely on
+the `is_nan` method instead.
 
 **Known problems:** None.
 
