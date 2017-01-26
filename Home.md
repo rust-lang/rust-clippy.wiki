@@ -871,6 +871,22 @@ for is limited, and there are still false positives.
 fn doit(foo_bar) { .. }
 ```
 
+**Configuration:** This lint has the following configuration variables:
+
+* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `[
+        "MiB", "GiB", "TiB", "PiB", "EiB",
+        "DirectX",
+        "GPLv2", "GPLv3",
+        "GitHub",
+        "IPv4", "IPv6",
+        "JavaScript",
+        "NaN",
+        "OAuth",
+        "OpenGL",
+        "TrueType",
+        "iOS", "macOS",
+    ]`).
+
 # `double_neg`
 
 **Default level:** Warn
