@@ -68,6 +68,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`iter_next_loop`](#iter_next_loop)
 [`iter_nth`](#iter_nth)
 [`iter_skip_next`](#iter_skip_next)
+[`large_enum_variant`](#large_enum_variant)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
 [`let_and_return`](#let_and_return)
@@ -641,8 +642,7 @@ generics, not for using the `clone` method on a concrete type.
 **What it does:** Checks for comparisons to NaN.
 
 **Why is this bad?** NaN does not compare meaningfully to anything – not
-even itself – so those comparisons are simply wrong. You should rely on
-the `is_nan` method instead.
+even itself – so those comparisons are simply wrong.
 
 **Known problems:** None.
 
@@ -1717,6 +1717,29 @@ let bad_vec = some_vec.iter().nth(3);
 let bad_slice = &some_vec[..].iter().nth(3);
 ```
 
+# `large_enum_variant`
+
+**Default level:** Warn
+
+**What it does:** Checks for large variants on `enum`s.
+
+**Why is this bad?** Enum size is bounded by the largest variant. Having a large variant
+can penalize the memory layout of that enum.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+enum Test {
+   A(i32),
+   B([i32; 8000]),
+}
+```
+
+**Configuration:** This lint has the following configuration variables:
+
+* `enum-variant-size-threshold: u64`: The maximum size of a emum's variant to avoid box suggestion (defaults to `200`).
+
 # `len_without_is_empty`
 
 **Default level:** Warn
@@ -1795,18 +1818,18 @@ let x = { 1; };
 **Default level:** Warn
 
 **What it does:** Checks for usage of any `LinkedList`, suggesting to use a
-`Vec` or a `VecDeque`.
+`Vec` or a `VecDeque` (formerly called `RingBuf`).
 
 **Why is this bad?** Gankro says:
 
 > The TL;DR of `LinkedList` is that it's built on a massive amount of pointers and indirection.
-> It wastes memory, it has terrible cache locality, and is all-around slow. `VecDeque`, while
+> It wastes memory, it has terrible cache locality, and is all-around slow. `RingBuf`, while
 > "only" amortized for push/pop, should be faster in the general case for almost every possible
 > workload, and isn't even amortized at all if you can predict the capacity you need.
 >
 > `LinkedList`s are only really good if you're doing a lot of merging or splitting of lists.
 > This is because they can just mangle some pointers instead of actually copying the data. Even
-> if you're doing a lot of insertion in the middle of the list, `VecDeque` can still be better
+> if you're doing a lot of insertion in the middle of the list, `RingBuf` can still be better
 > because of how expensive it is to seek to the middle of a `LinkedList`.
 
 **Known problems:** False positives – the instances where using a
