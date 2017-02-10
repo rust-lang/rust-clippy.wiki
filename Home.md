@@ -3075,7 +3075,7 @@ using a `str`.
 **Known problems:** Does not catch multi-byte unicode characters.
 
 **Example:**
-`_.split("x")` could be `_.split('x')
+`_.split("x")` could be `_.split('x')`
 
 # `single_match`
 
