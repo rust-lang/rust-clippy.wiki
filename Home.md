@@ -1905,7 +1905,7 @@ let (a, b, c, d, e, f, g) = (...);
 **Why is this bad?** It makes the code less readable than using the
 `.cloned()` adapter.
 
-**Known problems:** None.
+**Known problems:** May give false positive if `cloned` is not implemented for the iterator, see issue #443.
 
 **Example:**
 ```rust
