@@ -65,6 +65,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`ifs_same_cond`](#ifs_same_cond)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
+[`iter_cloned_collect`](#iter_cloned_collect)
 [`iter_next_loop`](#iter_next_loop)
 [`iter_nth`](#iter_nth)
 [`iter_skip_next`](#iter_skip_next)
@@ -83,19 +84,23 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`match_overlapping_arm`](#match_overlapping_arm)
 [`match_ref_pats`](#match_ref_pats)
 [`match_same_arms`](#match_same_arms)
+[`match_wild_err_arm`](#match_wild_err_arm)
 [`min_max`](#min_max)
 [`misrefactored_assign_op`](#misrefactored_assign_op)
 [`mixed_case_hex_literals`](#mixed_case_hex_literals)
 [`module_inception`](#module_inception)
 [`modulo_one`](#modulo_one)
+[`mut_from_ref`](#mut_from_ref)
 [`mutex_atomic`](#mutex_atomic)
 [`needless_bool`](#needless_bool)
 [`needless_borrow`](#needless_borrow)
 [`needless_lifetimes`](#needless_lifetimes)
+[`needless_pass_by_value`](#needless_pass_by_value)
 [`needless_range_loop`](#needless_range_loop)
 [`needless_return`](#needless_return)
 [`needless_update`](#needless_update)
 [`neg_multiply`](#neg_multiply)
+[`never_loop`](#never_loop)
 [`new_ret_no_self`](#new_ret_no_self)
 [`new_without_default`](#new_without_default)
 [`new_without_default_derive`](#new_without_default_derive)
@@ -107,6 +112,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`overflow_check_conditional`](#overflow_check_conditional)
 [`panic_params`](#panic_params)
 [`partialeq_ne_impl`](#partialeq_ne_impl)
+[`possible_missing_comma`](#possible_missing_comma)
 [`precedence`](#precedence)
 [`print_with_newline`](#print_with_newline)
 [`ptr_arg`](#ptr_arg)
@@ -120,6 +126,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`search_is_some`](#search_is_some)
 [`serde_api_misuse`](#serde_api_misuse)
 [`short_circuit_statement`](#short_circuit_statement)
+[`should_assert_eq`](#should_assert_eq)
 [`should_implement_trait`](#should_implement_trait)
 [`single_char_pattern`](#single_char_pattern)
 [`single_match`](#single_match)
@@ -135,6 +142,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`trivial_regex`](#trivial_regex)
 [`type_complexity`](#type_complexity)
 [`unit_cmp`](#unit_cmp)
+[`unnecessary_cast`](#unnecessary_cast)
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
 [`unnecessary_operation`](#unnecessary_operation)
 [`unneeded_field_pattern`](#unneeded_field_pattern)
@@ -153,6 +161,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`wrong_transmute`](#wrong_transmute)
 [`zero_divided_by_zero`](#zero_divided_by_zero)
 [`zero_prefixed_literal`](#zero_prefixed_literal)
+[`zero_ptr`](#zero_ptr)
 
 **Those lints are Allow by default**:
 
@@ -161,6 +170,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cast_possible_wrap`](#cast_possible_wrap)
 [`cast_precision_loss`](#cast_precision_loss)
 [`cast_sign_loss`](#cast_sign_loss)
+[`empty_enum`](#empty_enum)
 [`enum_glob_use`](#enum_glob_use)
 [`filter_map`](#filter_map)
 [`float_arithmetic`](#float_arithmetic)
@@ -876,6 +886,7 @@ fn doit(foo_bar) { .. }
 * `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `[
         "MiB", "GiB", "TiB", "PiB", "EiB",
         "DirectX",
+        "ECMAScript",
         "GPLv2", "GPLv3",
         "GitHub",
         "IPv4", "IPv6",
@@ -885,6 +896,7 @@ fn doit(foo_bar) { .. }
         "OpenGL",
         "TrueType",
         "iOS", "macOS",
+        "TeX", "LaTeX", "BibTex", "BibLaTex",
     ]`).
 
 # `double_neg`
@@ -956,6 +968,22 @@ differing by an underscore.
 **Example:**
 ```rust
 fn foo(a: i32, _a: i32) {}
+```
+
+# `empty_enum`
+
+**Default level:** Allow
+
+**What it does:** Checks for `enum`s with no variants.
+
+**Why is this bad?** Enum's with no variants should be replaced with `!`, the uninhabited type,
+or a wrapper around it.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+enum Test {}
 ```
 
 # `empty_loop`
@@ -1649,6 +1677,27 @@ fn main() {
 }
 ```
 
+# `iter_cloned_collect`
+
+**Default level:** Warn
+
+**What it does:** Checks for the use of `.cloned().collect()` on slice to create a `Vec`.
+
+**Why is this bad?** `.to_vec()` is clearer
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let s = [1,2,3,4,5];
+let s2 : Vec<isize> = s[..].iter().cloned().collect();
+```
+The better use would be:
+```rust
+let s = [1,2,3,4,5];
+let s2 : Vec<isize> = s.to_vec();
+```
+
 # `iter_next_loop`
 
 **Default level:** Warn
@@ -1721,7 +1770,7 @@ let bad_slice = &some_vec[..].iter().nth(3);
 
 **Default level:** Warn
 
-**What it does:** Checks for large variants on `enum`s.
+**What it does:** Checks for large size differences between variants on `enum`s.
 
 **Why is this bad?** Enum size is bounded by the largest variant. Having a large variant
 can penalize the memory layout of that enum.
@@ -1905,7 +1954,7 @@ let (a, b, c, d, e, f, g) = (...);
 **Why is this bad?** It makes the code less readable than using the
 `.cloned()` adapter.
 
-**Known problems:** May give false positive if `cloned` is not implemented for the iterator, see issue #443.
+**Known problems:** None.
 
 **Example:**
 ```rust
@@ -2038,6 +2087,27 @@ match foo {
 }
 ```
 
+# `match_wild_err_arm`
+
+**Default level:** Warn
+
+**What it does:** Checks for arm which matches all errors with `Err(_)`
+and take drastic actions like `panic!`.
+
+**Why is this bad?** It is generally a bad practice, just like
+catching all exceptions in java with `catch(Exception)`
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let x : Result(i32, &str) = Ok(3);
+match x {
+    Ok(_) => println!("ok"),
+    Err(_) => panic!("err"),
+}
+```
+
 # `mem_forget`
 
 **Default level:** Allow
@@ -2161,6 +2231,25 @@ underhanded.
 x % 1
 ```
 
+# `mut_from_ref`
+
+**Default level:** Warn
+
+**What it does:** This lint checks for functions that take immutable references and return
+mutable ones.
+
+**Why is this bad?** This is trivially unsound, as one can create two mutable references
+from the same (immutable!) source. This [error](https://github.com/rust-lang/rust/issues/39465)
+actually lead to an interim Rust release 1.15.1.
+
+**Known problems:** To be on the conservative side, if there's at least one mutable reference
+with the output lifetime, this lint will not trigger. In practice, this case is unlikely anyway.
+
+**Example:**
+```rust
+fn foo(&Foo) -> &mut Bar { .. }
+```
+
 # `mut_mut`
 
 **Default level:** Allow
@@ -2269,6 +2358,25 @@ has a `where` clause where lifetimes are mentioned.
 fn in_and_out<'a>(x: &'a u8, y: u8) -> &'a u8 { x }
 ```
 
+# `needless_pass_by_value`
+
+**Default level:** Warn
+
+**What it does:** Checks for functions taking arguments by value, but not consuming them in its
+body.
+
+**Why is this bad?** Taking arguments by reference is more flexible and can sometimes avoid
+unnecessary allocations.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+```rust
+fn foo(v: Vec<i32>) {
+    assert_eq!(v.len(), 42);
+}
+```
+
 # `needless_range_loop`
 
 **Default level:** Warn
@@ -2334,6 +2442,22 @@ Point { x: 1, y: 0, ..zero_point }
 **Example:**
 ```rust
 x * -1
+```
+
+# `never_loop`
+
+**Default level:** Warn
+
+**What it does:** Checks for loops that contain an unconditional `break`.
+
+**Why is this bad?** This loop never loops, all it does is obfuscating the
+code.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+loop { ..; break; }
 ```
 
 # `new_ret_no_self`
@@ -2676,6 +2800,25 @@ impl PartialEq for Foo {
    fn eq(&self, other: &Foo) -> bool { ... }
    fn ne(&self, other: &Foo) -> bool { !(self == other) }
 }
+```
+
+# `possible_missing_comma`
+
+**Default level:** Warn
+
+**What it does:** Checks for possible missing comma in an array. It lints if
+an array element is a binary operator expression and it lies on two lines.
+
+**Why is this bad?** This could lead to unexpected results.
+
+**Known problems:** None.
+
+**Example:**
+```rust,ignore
+let a = &[
+    -1, -2, -3 // <= no comma here
+    -4, -5, -6
+];
 ```
 
 # `precedence`
@@ -3021,6 +3164,25 @@ the first part.
 f() && g();  // We should write `if f() { g(); }`.
 ```
 
+# `should_assert_eq`
+
+**Default level:** Warn
+
+**What it does:** Checks for `assert!(x == y)` or `assert!(x != y)` which can be better written
+using `assert_eq` or `assert_ne` if `x` and `y` implement `Debug` trait.
+
+**Why is this bad?** `assert_eq` and `assert_ne` provide better assertion failure reporting.
+
+**Known problems:** Hopefully none.
+
+**Example:**
+```rust
+let (x, y) = (1, 2);
+
+assert!(x == y);  // assertion failed: x == y
+assert_eq!(x, y); // assertion failed: `(left == right)` (left: `1`, right: `2`)
+```
+
 # `should_implement_trait`
 
 **Default level:** Warn
@@ -3075,7 +3237,7 @@ using a `str`.
 **Known problems:** Does not catch multi-byte unicode characters.
 
 **Example:**
-`_.split("x")` could be `_.split('x')`
+`_.split("x")` could be `_.split('x')
 
 # `single_match`
 
@@ -3175,6 +3337,29 @@ x = x + ", World";
 
 **Default level:** Warn
 
+**What it does:** Checks for the use of `.extend(s.chars())` where s is a
+`&str` or `String`.
+
+**Why is this bad?** `.push_str(s)` is clearer
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let abc = "abc";
+let def = String::from("def");
+let mut s = String::new();
+s.extend(abc.chars());
+s.extend(def.chars());
+```
+The correct use would be:
+```rust
+let abc = "abc";
+let def = String::from("def");
+let mut s = String::new();
+s.push_str(abc);
+s.push_str(&def));
+```
 
 # `string_lit_as_bytes`
 
@@ -3442,6 +3627,21 @@ if { foo(); } == { bar(); } { baz(); }
 is equal to
 ```rust
 { foo(); bar(); baz(); }
+```
+
+# `unnecessary_cast`
+
+**Default level:** Warn
+
+**What it does:** Checks for casts to the same type.
+
+**Why is this bad?** It's just unnecessary.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let _ = 2i32 as i32
 ```
 
 # `unnecessary_mut_passed`
@@ -3933,6 +4133,23 @@ int main() {
 ```
 
 prints `83` (as `83 == 0o123` while `123 == 0o173`).
+
+# `zero_ptr`
+
+**Default level:** Warn
+
+**What it does:** Catch casts from `0` to some pointer type
+
+**Why is this bad?** This generally means `null` and is better expressed as
+{`std`, `core`}`::ptr::`{`null`, `null_mut`}.
+
+**Known problems:** None.
+
+**Example:**
+
+```rust
+0 as *const u32
+```
 
 # `zero_width_space`
 
