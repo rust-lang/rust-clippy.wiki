@@ -40,6 +40,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`doc_markdown`](#doc_markdown)
 [`double_neg`](#double_neg)
 [`double_parens`](#double_parens)
+[`drop_copy`](#drop_copy)
 [`drop_ref`](#drop_ref)
 [`duplicate_underscore_argument`](#duplicate_underscore_argument)
 [`empty_loop`](#empty_loop)
@@ -56,6 +57,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`for_kv_map`](#for_kv_map)
 [`for_loop_over_option`](#for_loop_over_option)
 [`for_loop_over_result`](#for_loop_over_result)
+[`forget_copy`](#forget_copy)
 [`forget_ref`](#forget_ref)
 [`get_unwrap`](#get_unwrap)
 [`identity_op`](#identity_op)
@@ -108,6 +110,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`nonsensical_open_options`](#nonsensical_open_options)
 [`not_unsafe_ptr_arg_deref`](#not_unsafe_ptr_arg_deref)
 [`ok_expect`](#ok_expect)
+[`op_ref`](#op_ref)
 [`or_fun_call`](#or_fun_call)
 [`overflow_check_conditional`](#overflow_check_conditional)
 [`panic_params`](#panic_params)
@@ -933,6 +936,25 @@ foo((0))
 ((1, 2))
 ```
 
+# `drop_copy`
+
+**Default level:** Warn
+
+**What it does:** Checks for calls to `std::mem::drop` with a value
+that derives the Copy trait
+
+**Why is this bad?** Calling `std::mem::drop` [does nothing for types that
+implement Copy](https://doc.rust-lang.org/std/mem/fn.drop.html), since the
+value will be copied and moved into the function on invocation.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let x:i32 = 42;   // i32 implements Copy
+std::mem::drop(x) // A copy of x is passed to the function, leaving the original unaffected
+```
+
 # `drop_ref`
 
 **Default level:** Warn
@@ -1326,6 +1348,29 @@ for x in result { .. }
 This should be
 ```rust
 if let Ok(x) = result { .. }
+```
+
+# `forget_copy`
+
+**Default level:** Warn
+
+**What it does:** Checks for calls to `std::mem::forget` with a value that
+derives the Copy trait
+
+**Why is this bad?** Calling `std::mem::forget` [does nothing for types that
+implement Copy](https://doc.rust-lang.org/std/mem/fn.drop.html) since the
+value will be copied and moved into the function on invocation.
+
+An alternative, but also valid, explanation is that Copy types do not implement
+the Drop trait, which means they have no destructors. Without a destructor, there
+is nothing for `std::mem::forget` to ignore.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+let x:i32 = 42;     // i32 implements Copy
+std::mem::forget(x) // A copy of x is passed to the function, leaving the original unaffected
 ```
 
 # `forget_ref`
@@ -2658,6 +2703,22 @@ directly to get a better error message.
 **Example:**
 ```rust
 x.ok().expect("why did I do this again?")
+```
+
+# `op_ref`
+
+**Default level:** Warn
+
+**What it does:** Checks for arguments to `==` which have their address taken to satisfy a bound
+and suggests to dereference the other argument instead
+
+**Why is this bad?** It is more idiomatic to dereference the other argument.
+
+**Known problems:** None
+
+**Example:**
+```rust
+&x == y
 ```
 
 # `option_map_unwrap_or`
