@@ -96,6 +96,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`mutex_atomic`](#mutex_atomic)
 [`needless_bool`](#needless_bool)
 [`needless_borrow`](#needless_borrow)
+[`needless_continue`](#needless_continue)
 [`needless_lifetimes`](#needless_lifetimes)
 [`needless_pass_by_value`](#needless_pass_by_value)
 [`needless_range_loop`](#needless_range_loop)
@@ -900,6 +901,7 @@ fn doit(foo_bar) { .. }
         "TrueType",
         "iOS", "macOS",
         "TeX", "LaTeX", "BibTex", "BibLaTex",
+        "MinGW",
     ]`).
 
 # `double_neg`
@@ -2382,6 +2384,70 @@ the expression.
 **Example:**
 ```rust
 let x: &i32 = &&&&&&5;
+```
+
+# `needless_continue`
+
+**Default level:** Warn
+
+**What it does:** The lint checks for `if`-statements appearing in loops
+that contain a `continue` statement in either their main blocks or their
+`else`-blocks, when omitting the `else`-block possibly with some
+rearrangement of code can make the code easier to understand.
+
+**Why is this bad?** Having explicit `else` blocks for `if` statements
+containing `continue` in their THEN branch adds unnecessary branching and
+nesting to the code. Having an else block containing just `continue` can
+also be better written by grouping the statements following the whole `if`
+statement within the THEN block and omitting the else block completely.
+
+**Known problems:** None
+
+**Example:**
+```rust
+while condition() {
+    update_condition();
+    if x {
+        // ...
+    } else {
+        continue;
+    }
+    println!("Hello, world");
+}
+```
+
+Could be rewritten as
+
+```rust
+while condition() {
+    update_condition();
+    if x {
+        // ...
+        println!("Hello, world");
+    }
+}
+```
+
+As another example, the following code
+
+```rust
+loop {
+    if waiting() {
+        continue;
+    } else {
+        // Do something useful
+    }
+}
+```
+Could be rewritten as
+
+```rust
+loop {
+    if waiting() {
+        continue;
+    }
+    // Do something useful
+}
 ```
 
 # `needless_lifetimes`
