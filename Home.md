@@ -335,9 +335,9 @@ table:
 |`==` or `!=`| `&`  |`x & 2 == 3`|`false`  |`c & m != c`          |
 |`<`  or `>=`| `&`  |`x & 2 < 3` |`true`   |`m < c`               |
 |`>`  or `<=`| `&`  |`x & 1 > 1` |`false`  |`m <= c`              |
-|`==` or `!=`| `|`  |`x | 1 == 0`|`false`  |`c | m != c`          |
-|`<`  or `>=`| `|`  |`x | 1 < 1` |`false`  |`m >= c`              |
-|`<=` or `>` | `|`  |`x | 1 > 0` |`true`   |`m > c`               |
+|`==` or `!=`| `\|`  |`x \| 1 == 0`|`false`  |`c \| m != c`          |
+|`<`  or `>=`| `\|`  |`x \| 1 < 1` |`false`  |`m >= c`              |
+|`<=` or `>` | `\|`  |`x \| 1 > 0` |`true`   |`m > c`               |
 
 **Why is this bad?** If the bits that the comparison cares about are always
 set to zero or one by the bit mask, the comparison is constant `true` or
