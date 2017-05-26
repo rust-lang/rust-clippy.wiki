@@ -2564,7 +2564,7 @@ x * -1
 **Why is this bad?** This loop never loops, all it does is obfuscating the
 code.
 
-**Known problems:** None.
+**Known problems:** There are many false positive cases when there is a `continue` in the loop. See [Issue #1586](https://github.com/Manishearth/rust-clippy/issues/1586).
 
 **Example:**
 ```rust
