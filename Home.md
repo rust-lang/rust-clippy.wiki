@@ -868,7 +868,7 @@ let x = (a, b, c, panic!());
 **Default level:** Warn
 
 **What it does:** Checks for the presence of `_`, `::` or camel-case words
-outside ticks in documentation.
+outside ticks ( ` ) in documentation.
 
 **Why is this bad?** *Rustdoc* supports markdown formatting, `_`, `::` and
 camel-case probably indicates some code which should be included between
