@@ -21,6 +21,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`block_in_if_condition_expr`](#block_in_if_condition_expr)
 [`block_in_if_condition_stmt`](#block_in_if_condition_stmt)
 [`bool_comparison`](#bool_comparison)
+[`borrowed_box`](#borrowed_box)
 [`box_vec`](#box_vec)
 [`boxed_local`](#boxed_local)
 [`builtin_type_shadow`](#builtin_type_shadow)
@@ -65,12 +66,15 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`if_let_some_result`](#if_let_some_result)
 [`if_same_then_else`](#if_same_then_else)
 [`ifs_same_cond`](#ifs_same_cond)
+[`inconsistent_digit_grouping`](#inconsistent_digit_grouping)
 [`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
 [`iter_cloned_collect`](#iter_cloned_collect)
 [`iter_next_loop`](#iter_next_loop)
 [`iter_nth`](#iter_nth)
 [`iter_skip_next`](#iter_skip_next)
+[`iterator_step_by_zero`](#iterator_step_by_zero)
+[`large_digit_groups`](#large_digit_groups)
 [`large_enum_variant`](#large_enum_variant)
 [`len_without_is_empty`](#len_without_is_empty)
 [`len_zero`](#len_zero)
@@ -96,6 +100,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`mutex_atomic`](#mutex_atomic)
 [`needless_bool`](#needless_bool)
 [`needless_borrow`](#needless_borrow)
+[`needless_borrowed_reference`](#needless_borrowed_reference)
 [`needless_continue`](#needless_continue)
 [`needless_lifetimes`](#needless_lifetimes)
 [`needless_pass_by_value`](#needless_pass_by_value)
@@ -120,7 +125,6 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`precedence`](#precedence)
 [`print_with_newline`](#print_with_newline)
 [`ptr_arg`](#ptr_arg)
-[`range_step_by_zero`](#range_step_by_zero)
 [`range_zip_with_len`](#range_zip_with_len)
 [`redundant_closure`](#redundant_closure)
 [`redundant_closure_call`](#redundant_closure_call)
@@ -150,6 +154,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unnecessary_mut_passed`](#unnecessary_mut_passed)
 [`unnecessary_operation`](#unnecessary_operation)
 [`unneeded_field_pattern`](#unneeded_field_pattern)
+[`unreadable_literal`](#unreadable_literal)
 [`unsafe_removed_from_name`](#unsafe_removed_from_name)
 [`unused_collect`](#unused_collect)
 [`unused_label`](#unused_label)
@@ -212,6 +217,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 **Those lints are deprecated**:
 
 [`extend_from_slice`](#extend_from_slice)
+[`range_step_by_zero`](#range_step_by_zero)
 [`str_to_string`](#str_to_string)
 [`string_to_string`](#string_to_string)
 [`unstable_as_mut_slice`](#unstable_as_mut_slice)
@@ -335,9 +341,9 @@ table:
 |`==` or `!=`| `&`  |`x & 2 == 3`|`false`  |`c & m != c`          |
 |`<`  or `>=`| `&`  |`x & 2 < 3` |`true`   |`m < c`               |
 |`>`  or `<=`| `&`  |`x & 1 > 1` |`false`  |`m <= c`              |
-|`==` or `!=`| `\|`  |`x \| 1 == 0`|`false`  |`c \| m != c`          |
-|`<`  or `>=`| `\|`  |`x \| 1 < 1` |`false`  |`m >= c`              |
-|`<=` or `>` | `\|`  |`x \| 1 > 0` |`true`   |`m > c`               |
+|`==` or `!=`| `|`  |`x | 1 == 0`|`false`  |`c | m != c`          |
+|`<`  or `>=`| `|`  |`x | 1 < 1` |`false`  |`m >= c`              |
+|`<=` or `>` | `|`  |`x | 1 > 0` |`true`   |`m > c`               |
 
 **Why is this bad?** If the bits that the comparison cares about are always
 set to zero or one by the bit mask, the comparison is constant `true` or
@@ -373,7 +379,7 @@ let foo = 3.14;
 
 **Configuration:** This lint has the following configuration variables:
 
-* `blacklisted-names: Vec<String>`: The list of blacklisted names to lint about (defaults to `["foo", "bar", "baz", "quux"]`).
+* `blacklisted_names: Vec<String>`: The list of blacklisted names to lint about (defaults to `["foo", "bar", "baz", "quux"] `).
 
 # `block_in_if_condition_expr`
 
@@ -426,6 +432,21 @@ versa) and suggest using the variable directly.
 if x == true { }  // could be `if x { }`
 ```
 
+# `borrowed_box`
+
+**Default level:** Warn
+
+**What it does:** Checks for use of `&Box<T>` anywhere in the code.
+
+**Why is this bad?** Any `&Box<T>` can also be a `&T`, which is more general.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+fn foo(bar: &Box<T>) { ... }
+```
+
 # `box_vec`
 
 **Default level:** Warn
@@ -469,7 +490,7 @@ fn main() {
 
 **Configuration:** This lint has the following configuration variables:
 
-* `too-large-for-stack: u64`: The maximum size of objects (in bytes) that will be linted. Larger objects are ok on the heap (defaults to `200`).
+* `too_large_for_stack: u64`: The maximum size of objects (in bytes) that will be linted. Larger objects are ok on the heap (defaults to `200 `).
 
 # `builtin_type_shadow`
 
@@ -778,7 +799,7 @@ readable. Also LLVM will usually optimize small methods better.
 
 **Configuration:** This lint has the following configuration variables:
 
-* `cyclomatic-complexity-threshold: u64`: The maximum cyclomatic complexity a function can have (defaults to `25`).
+* `cyclomatic_complexity_threshold: u64`: The maximum cyclomatic complexity a function can have (defaults to `25 `).
 
 # `deprecated_semver`
 
@@ -868,7 +889,7 @@ let x = (a, b, c, panic!());
 **Default level:** Warn
 
 **What it does:** Checks for the presence of `_`, `::` or camel-case words
-outside ticks ( ` ) in documentation.
+outside ticks in documentation.
 
 **Why is this bad?** *Rustdoc* supports markdown formatting, `_`, `::` and
 camel-case probably indicates some code which should be included between
@@ -887,8 +908,8 @@ fn doit(foo_bar) { .. }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `doc-valid-idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `[
-        "MiB", "GiB", "TiB", "PiB", "EiB",
+* `doc_valid_idents: Vec<String>`: The list of words this lint should not consider as identifiers needing ticks (defaults to `[
+        "KiB", "MiB", "GiB", "TiB", "PiB", "EiB",
         "DirectX",
         "ECMAScript",
         "GPLv2", "GPLv3",
@@ -902,7 +923,7 @@ fn doit(foo_bar) { .. }
         "iOS", "macOS",
         "TeX", "LaTeX", "BibTex", "BibLaTex",
         "MinGW",
-    ]`).
+    ] `).
 
 # `double_neg`
 
@@ -1087,7 +1108,7 @@ enum Cake {
 
 **Configuration:** This lint has the following configuration variables:
 
-* `enum-variant-name-threshold: u64`: The minimum number of enum variants for the lints about variant names to trigger (defaults to `3`).
+* `enum_variant_name_threshold: u64`: The minimum number of enum variants for the lints about variant names to trigger (defaults to `3 `).
 
 # `eq_op`
 
@@ -1572,6 +1593,24 @@ if foo() {
 }
 ```
 
+# `inconsistent_digit_grouping`
+
+**Default level:** Warn
+
+**What it does:** Warns if an integral or floating-point constant is
+grouped inconsistently with underscores.
+
+**Why is this bad?** Readers may incorrectly interpret inconsistently
+grouped digits.
+
+**Known problems:** None.
+
+**Example:**
+
+```rust
+618_64_9189_73_511
+```
+
 # `indexing_slicing`
 
 **Default level:** Allow
@@ -1599,10 +1638,10 @@ x[2];
 without changing the outcome. The basic structure can be seen in the
 following table:
 
-|Comparison| Bit Op   |Example     |equals |
-|----------|----------|------------|-------|
-|`>` / `<=`|`\|` / `^`|`x \| 2 > 3`|`x > 3`|
-|`<` / `>=`|`\|` / `^`|`x ^ 1 < 4` |`x < 4`|
+|Comparison| Bit Op  |Example    |equals |
+|----------|---------|-----------|-------|
+|`>` / `<=`|`|` / `^`|`x | 2 > 3`|`x > 3`|
+|`<` / `>=`|`|` / `^`|`x ^ 1 < 4`|`x < 4`|
 
 **Why is this bad?** Not equally evil as [`bad_bit_mask`](#bad_bit_mask),
 but still a bit misleading, because the bit mask is ineffective.
@@ -1813,6 +1852,41 @@ let bad_vec = some_vec.iter().nth(3);
 let bad_slice = &some_vec[..].iter().nth(3);
 ```
 
+# `iterator_step_by_zero`
+
+**Default level:** Warn
+
+**What it does:** Checks for calling `.step_by(0)` on iterators,
+which never terminates.
+
+**Why is this bad?** This very much looks like an oversight, since with
+`loop { .. }` there is an obvious better way to endlessly loop.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+for x in (5..5).step_by(0) { .. }
+```
+
+# `large_digit_groups`
+
+**Default level:** Warn
+
+**What it does:** Warns if the digits of an integral or floating-point
+constant are grouped into groups that
+are too large.
+
+**Why is this bad?** Negatively impacts readability.
+
+**Known problems:** None.
+
+**Example:**
+
+```rust
+6186491_8973511
+```
+
 # `large_enum_variant`
 
 **Default level:** Warn
@@ -1834,7 +1908,7 @@ enum Test {
 
 **Configuration:** This lint has the following configuration variables:
 
-* `enum-variant-size-threshold: u64`: The maximum size of a emum's variant to avoid box suggestion (defaults to `200`).
+* `enum_variant_size_threshold: u64`: The maximum size of a emum's variant to avoid box suggestion (defaults to `200 `).
 
 # `len_without_is_empty`
 
@@ -1990,7 +2064,7 @@ let (a, b, c, d, e, f, g) = (...);
 
 **Configuration:** This lint has the following configuration variables:
 
-* `single-char-binding-names-threshold: u64`: The maximum number of single char bindings a scope may have (defaults to `5`).
+* `single_char_binding_names_threshold: u64`: The maximum number of single char bindings a scope may have (defaults to `5 `).
 
 # `map_clone`
 
@@ -2386,6 +2460,26 @@ the expression.
 let x: &i32 = &&&&&&5;
 ```
 
+# `needless_borrowed_reference`
+
+**Default level:** Warn
+
+**What it does:** Checks for useless borrowed references.
+
+**Why is this bad?** It is completely useless and make the code look more complex than it
+actually is.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+    let mut v = Vec::<String>::new();
+    let _ = v.iter_mut().filter(|&ref a| a.is_empty());
+```
+This clojure takes a reference on something that has been matched as a reference and
+de-referenced.
+As such, it could just be |a| a.is_empty()
+
 # `needless_continue`
 
 **Default level:** Warn
@@ -2559,12 +2653,13 @@ x * -1
 
 **Default level:** Warn
 
-**What it does:** Checks for loops that contain an unconditional `break`.
+**What it does:** Checks for loops that will always `break`, `return` or
+`continue` an outer loop.
 
 **Why is this bad?** This loop never loops, all it does is obfuscating the
 code.
 
-**Known problems:** There are many false positive cases when there is a `continue` in the loop. See [Issue #1586](https://github.com/Manishearth/rust-clippy/issues/1586).
+**Known problems:** None
 
 **Example:**
 ```rust
@@ -3041,20 +3136,14 @@ enum Cake {
 
 # `range_step_by_zero`
 
-**Default level:** Warn
+**Default level:** Deprecated
 
-**What it does:** Checks for iterating over ranges with a `.step_by(0)`,
-which never terminates.
+**What it does:** Nothing. This lint has been deprecated.
 
-**Why is this bad?** This very much looks like an oversight, since with
-`loop { .. }` there is an obvious better way to endlessly loop.
-
-**Known problems:** None.
-
-**Example:**
-```rust
-for x in (5..5).step_by(0) { .. }
-```
+**Deprecation reason:** `Range::step_by(0)` used to be linted since it's
+an infinite iterator, which is better expressed by `iter::repeat`,
+but the method has been removed for `Iterator::step_by` which panics
+if given a zero
 
 # `range_zip_with_len`
 
@@ -3635,7 +3724,7 @@ fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .
 
 **Configuration:** This lint has the following configuration variables:
 
-* `too-many-arguments-threshold: u64`: The maximum number of argument a function or method can have (defaults to `7`).
+* `too_many_arguments_threshold: u64`: The maximum number of argument a function or method can have (defaults to `7 `).
 
 # `toplevel_ref_arg`
 
@@ -3717,7 +3806,7 @@ struct Foo { inner: Rc<Vec<Vec<Box<(u32, u32, u32, u32)>>>> }
 
 **Configuration:** This lint has the following configuration variables:
 
-* `type-complexity-threshold: u64`: The maximum complexity a type can have (defaults to `250`).
+* `type_complexity_threshold: u64`: The maximum complexity a type can have (defaults to `250 `).
 
 # `unicode_not_nfc`
 
@@ -3819,6 +3908,23 @@ the fields that are actually bound.
 **Example:**
 ```rust
 let { a: _, b: ref b, c: _ } = ..
+```
+
+# `unreadable_literal`
+
+**Default level:** Warn
+
+**What it does:** Warns if a long integral or floating-point constant does
+not contain underscores.
+
+**Why is this bad?** Reading long numbers is difficult without separators.
+
+**Known problems:** None.
+
+**Example:**
+
+```rust
+61864918973511
 ```
 
 # `unsafe_removed_from_name`
@@ -4233,7 +4339,7 @@ let ptr: *const T = core::intrinsics::transmute('x')`
 **What it does:** Warns if an integral constant literal starts with `0`.
 
 **Why is this bad?** In some languages (including the infamous C language and most of its
-familly), this marks an octal constant. In Rust however, this is a decimal constant. This could
+family), this marks an octal constant. In Rust however, this is a decimal constant. This could
 be confusing for both the writer and a reader of the constant.
 
 **Known problems:** None.
