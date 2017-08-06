@@ -164,6 +164,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`useless_let_if_seq`](#useless_let_if_seq)
 [`useless_transmute`](#useless_transmute)
 [`useless_vec`](#useless_vec)
+[`verbose_bit_mask`](#verbose_bit_mask)
 [`while_let_loop`](#while_let_loop)
 [`while_let_on_iterator`](#while_let_on_iterator)
 [`wrong_self_convention`](#wrong_self_convention)
@@ -4208,6 +4209,22 @@ be possible.
 **Example:**
 ```rust,ignore
 foo(&vec![1, 2])
+```
+
+# `verbose_bit_mask`
+
+**Default level:** Warn
+
+**What it does:** Checks for bit masks that can be replaced by a call
+to `trailing_zeros`
+
+**Why is this bad?** `x.trailing_zeros() > 4` is much clearer than `x & 15 == 0`
+
+**Known problems:** llvm generates better code for `x & 15 == 0` on x86
+
+**Example:**
+```rust
+x & 0x1111 == 0
 ```
 
 # `while_let_loop`
