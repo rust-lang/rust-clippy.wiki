@@ -98,6 +98,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`modulo_one`](#modulo_one)
 [`mut_from_ref`](#mut_from_ref)
 [`mutex_atomic`](#mutex_atomic)
+[`naive_bytecount`](#naive_bytecount)
 [`needless_bool`](#needless_bool)
 [`needless_borrow`](#needless_borrow)
 [`needless_borrowed_reference`](#needless_borrowed_reference)
@@ -212,6 +213,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`unicode_not_nfc`](#unicode_not_nfc)
 [`unseparated_literal_suffix`](#unseparated_literal_suffix)
 [`use_debug`](#use_debug)
+[`use_self`](#use_self)
 [`used_underscore_binding`](#used_underscore_binding)
 [`wrong_pub_self_convention`](#wrong_pub_self_convention)
 
@@ -272,9 +274,11 @@ b = a;
 
 **What it does:** Checks for floating point literals that approximate
 constants which are defined in
-[`std::f32::consts`](https://doc.rust-lang.org/stable/std/f32/consts/#constants)
+[`std::f32::consts`](https://doc.rust-lang.
+org/stable/std/f32/consts/#constants)
 or
-[`std::f64::consts`](https://doc.rust-lang.org/stable/std/f64/consts/#constants),
+[`std::f64::consts`](https://doc.rust-lang.
+org/stable/std/f64/consts/#constants),
 respectively, suggesting to use the predefined constant.
 
 **Why is this bad?** Usually, the definition in the standard library is more
@@ -296,7 +300,8 @@ let x = 3.14;
 
 **Default level:** Warn
 
-**What it does:** Checks for `a = a op b` or `a = b commutative_op a` patterns.
+**What it does:** Checks for `a = a op b` or `a = b commutative_op a`
+patterns.
 
 **Why is this bad?** These can be written as the shorter `a op= b`.
 
@@ -314,12 +319,14 @@ a = a + b;
 
 **Default level:** Allow
 
-**What it does:** Checks for compound assignment operations (`+=` and similar).
+**What it does:** Checks for compound assignment operations (`+=` and
+similar).
 
 **Why is this bad?** Projects with many developers from languages without
 those operations may find them unreadable and not worth their weight.
 
-**Known problems:** Types implementing `OpAssign` don't necessarily implement `Op`.
+**Known problems:** Types implementing `OpAssign` don't necessarily
+implement `Op`.
 
 **Example:**
 ```rust
@@ -439,7 +446,8 @@ if x == true { }  // could be `if x { }`
 
 **What it does:** Checks for use of `&Box<T>` anywhere in the code.
 
-**Why is this bad?** Any `&Box<T>` can also be a `&T`, which is more general.
+**Why is this bad?** Any `&Box<T>` can also be a `&T`, which is more
+general.
 
 **Known problems:** None.
 
@@ -693,7 +701,8 @@ x == NAN
 
 **What it does:** This lint checks for equality comparisons with `ptr::null`
 
-**Why is this bad?** It's easier and more readable to use the inherent `.is_null()`
+**Why is this bad?** It's easier and more readable to use the inherent
+`.is_null()`
 method instead
 
 **Known problems:** None.
@@ -726,7 +735,8 @@ x.to_owned() == y
 **Default level:** Warn
 
 **What it does:** Checks for nested `if` statements which can be collapsed
-by `&&`-combining their conditions and for `else { if ... }` expressions that
+by `&&`-combining their conditions and for `else { if ... }` expressions
+that
 can be collapsed to `else if ...`.
 
 **Why is this bad?** Each `if`-statement adds one level of nesting, which
@@ -782,7 +792,8 @@ pointer to that type.
 
 **Example:**
 ```rust
-core::intrinsics::transmute(t)` // where the result type is the same as `*t` or `&t`'s
+core::intrinsics::transmute(t)` // where the result type is the same as
+`*t` or `&t`'s
 ```
 
 # `cyclomatic_complexity`
@@ -794,7 +805,8 @@ core::intrinsics::transmute(t)` // where the result type is the same as `*t` or 
 **Why is this bad?** Methods of high cyclomatic complexity tend to be badly
 readable. Also LLVM will usually optimize small methods better.
 
-**Known problems:** Sometimes it's hard to find a way to reduce the complexity.
+**Known problems:** Sometimes it's hard to find a way to reduce the
+complexity.
 
 **Example:** No. You'll see it when you get the warning.
 
@@ -870,12 +882,14 @@ impl PartialEq for Foo {
 
 **Default level:** Warn
 
-**What it does:** Checks for diverging calls that are not match arms or statements.
+**What it does:** Checks for diverging calls that are not match arms or
+statements.
 
 **Why is this bad?** It is often confusing to read. In addition, the
 sub-expression evaluation order for Rust is not well documented.
 
-**Known problems:** Someone might want to use `some_bool || panic!()` as a shorthand.
+**Known problems:** Someone might want to use `some_bool || panic!()` as a
+shorthand.
 
 **Example:**
 ```rust
@@ -902,7 +916,8 @@ for is limited, and there are still false positives.
 
 **Examples:**
 ```rust
-/// Do something with the foo_bar parameter. See also that::other::module::foo.
+/// Do something with the foo_bar parameter. See also
+that::other::module::foo.
 // ^ `foo_bar` and `that::other::module::foo` should be ticked.
 fn doit(foo_bar) { .. }
 ```
@@ -976,7 +991,8 @@ value will be copied and moved into the function on invocation.
 **Example:**
 ```rust
 let x:i32 = 42;   // i32 implements Copy
-std::mem::drop(x) // A copy of x is passed to the function, leaving the original unaffected
+std::mem::drop(x) // A copy of x is passed to the function, leaving the
+original unaffected
 ```
 
 # `drop_ref`
@@ -996,7 +1012,8 @@ is likely what was intended.
 **Example:**
 ```rust
 let mut lock_guard = mutex.lock();
-std::mem::drop(&lock_guard) // Should have been drop(lock_guard), mutex still locked
+std::mem::drop(&lock_guard) // Should have been drop(lock_guard), mutex
+still locked
 operation_that_requires_mutex_to_be_unlocked();
 ```
 
@@ -1022,7 +1039,8 @@ fn foo(a: i32, _a: i32) {}
 
 **What it does:** Checks for `enum`s with no variants.
 
-**Why is this bad?** Enum's with no variants should be replaced with `!`, the uninhabited type,
+**Why is this bad?** Enum's with no variants should be replaced with `!`,
+the uninhabited type,
 or a wrapper around it.
 
 **Known problems:** None.
@@ -1340,7 +1358,8 @@ for k in map.keys() { .. }
 
 **What it does:** Checks for `for` loops over `Option` values.
 
-**Why is this bad?** Readability. This is more clearly expressed as an `if let`.
+**Why is this bad?** Readability. This is more clearly expressed as an `if
+let`.
 
 **Known problems:** None.
 
@@ -1360,7 +1379,8 @@ if let Some(x) = option { .. }
 
 **What it does:** Checks for `for` loops over `Result` values.
 
-**Why is this bad?** Readability. This is more clearly expressed as an `if let`.
+**Why is this bad?** Readability. This is more clearly expressed as an `if
+let`.
 
 **Known problems:** None.
 
@@ -1385,8 +1405,10 @@ derives the Copy trait
 implement Copy](https://doc.rust-lang.org/std/mem/fn.drop.html) since the
 value will be copied and moved into the function on invocation.
 
-An alternative, but also valid, explanation is that Copy types do not implement
-the Drop trait, which means they have no destructors. Without a destructor, there
+An alternative, but also valid, explanation is that Copy types do not
+implement
+the Drop trait, which means they have no destructors. Without a destructor,
+there
 is nothing for `std::mem::forget` to ignore.
 
 **Known problems:** None.
@@ -1394,7 +1416,8 @@ is nothing for `std::mem::forget` to ignore.
 **Example:**
 ```rust
 let x:i32 = 42;     // i32 implements Copy
-std::mem::forget(x) // A copy of x is passed to the function, leaving the original unaffected
+std::mem::forget(x) // A copy of x is passed to the function, leaving the
+original unaffected
 ```
 
 # `forget_ref`
@@ -1405,7 +1428,8 @@ std::mem::forget(x) // A copy of x is passed to the function, leaving the origin
 instead of an owned value.
 
 **Why is this bad?** Calling `forget` on a reference will only forget the
-reference itself, which is a no-op. It will not forget the underlying referenced
+reference itself, which is a no-op. It will not forget the underlying
+referenced
 value, which is likely what was intended.
 
 **Known problems:** None.
@@ -1461,9 +1485,11 @@ x / 1 + 0 * 1 - 0 | 0
 
 **Default level:** Warn
 
-**What it does:*** Lint for redundant pattern matching over `Result` or `Option`
+**What it does:*** Lint for redundant pattern matching over `Result` or
+`Option`
 
-**Why is this bad?** It's more concise and clear to just use the proper utility function
+**Why is this bad?** It's more concise and clear to just use the proper
+utility function
 
 **Known problems:** None.
 
@@ -1492,7 +1518,8 @@ if Some(42).is_some() {}
 
 **What it does:*** Checks for unnecessary `ok()` in if let.
 
-**Why is this bad?** Calling `ok()` in if let is unnecessary, instead match on `Ok(pat)`
+**Why is this bad?** Calling `ok()` in if let is unnecessary, instead match
+on `Ok(pat)`
 
 **Known problems:** None.
 
@@ -1730,7 +1757,7 @@ necessary. Only integer types are checked.
 will mistakenly imply that it is possible for `x` to be outside the range of
 `u8`.
 
-**Known problems:** https://github.com/Manishearth/rust-clippy/issues/886
+**Known problems:** https://github.com/rust-lang-nursery/rust-clippy/issues/886
 
 **Example:**
 ```rust
@@ -1768,7 +1795,8 @@ fn main() {
 
 **Default level:** Warn
 
-**What it does:** Checks for the use of `.cloned().collect()` on slice to create a `Vec`.
+**What it does:** Checks for the use of `.cloned().collect()` on slice to
+create a `Vec`.
 
 **Why is this bad?** `.to_vec()` is clearer
 
@@ -1796,7 +1824,8 @@ value, or `None` otherwise. The insidious thing is that `Option<_>`
 implements `IntoIterator`, so that possibly one value will be iterated,
 leading to some hard to find bugs. No one will want to write such code
 [except to win an Underhanded Rust
-Contest](https://www.reddit.com/r/rust/comments/3hb0wm/underhanded_rust_contest/cu5yuhr).
+Contest](https://www.reddit.
+com/r/rust/comments/3hb0wm/underhanded_rust_contest/cu5yuhr).
 
 **Known problems:** None.
 
@@ -1892,9 +1921,11 @@ are too large.
 
 **Default level:** Warn
 
-**What it does:** Checks for large size differences between variants on `enum`s.
+**What it does:** Checks for large size differences between variants on
+`enum`s.
 
-**Why is this bad?** Enum size is bounded by the largest variant. Having a large variant
+**Why is this bad?** Enum size is bounded by the largest variant. Having a
+large variant
 can penalize the memory layout of that enum.
 
 **Known problems:** None.
@@ -1941,9 +1972,10 @@ impl X {
 just to compare to zero, and suggests using `.is_empty()` where applicable.
 
 **Why is this bad?** Some structures can answer `.is_empty()` much faster
-than calculating their length. So it is good to get into the habit of using
-`.is_empty()`, and having it is cheap. Besides, it makes the intent clearer
-than a comparison.
+than calculating their length. Notably, for slices, getting the length
+requires a subtraction whereas `.is_empty()` is just a comparison. So it is
+good to get into the habit of using `.is_empty()`, and having it is cheap.
+Besides, it makes the intent clearer than a manual comparison.
 
 **Known problems:** None.
 
@@ -1956,7 +1988,8 @@ if x.len() == 0 { .. }
 
 **Default level:** Warn
 
-**What it does:** Checks for `let`-bindings, which are subsequently returned.
+**What it does:** Checks for `let`-bindings, which are subsequently
+returned.
 
 **Why is this bad?** It is just extraneous code. Remove it to make your code
 more rusty.
@@ -1993,14 +2026,21 @@ let x = { 1; };
 
 **Why is this bad?** Gankro says:
 
-> The TL;DR of `LinkedList` is that it's built on a massive amount of pointers and indirection.
-> It wastes memory, it has terrible cache locality, and is all-around slow. `RingBuf`, while
-> "only" amortized for push/pop, should be faster in the general case for almost every possible
-> workload, and isn't even amortized at all if you can predict the capacity you need.
+> The TL;DR of `LinkedList` is that it's built on a massive amount of
+pointers and indirection.
+> It wastes memory, it has terrible cache locality, and is all-around slow.
+`RingBuf`, while
+> "only" amortized for push/pop, should be faster in the general case for
+almost every possible
+> workload, and isn't even amortized at all if you can predict the capacity
+you need.
 >
-> `LinkedList`s are only really good if you're doing a lot of merging or splitting of lists.
-> This is because they can just mangle some pointers instead of actually copying the data. Even
-> if you're doing a lot of insertion in the middle of the list, `RingBuf` can still be better
+> `LinkedList`s are only really good if you're doing a lot of merging or
+splitting of lists.
+> This is because they can just mangle some pointers instead of actually
+copying the data. Even
+> if you're doing a lot of insertion in the middle of the list, `RingBuf`
+can still be better
 > because of how expensive it is to seek to the middle of a `LinkedList`.
 
 **Known problems:** False positives – the instances where using a
@@ -2181,7 +2221,7 @@ are the same on purpose, you can factor them
 [using `|`](https://doc.rust-lang.org/book/patterns.html#multiple-patterns).
 
 **Known problems:** False positive possible with order dependent `match`
-(see issue [#860](https://github.com/Manishearth/rust-clippy/issues/860)).
+(see issue [#860](https://github.com/rust-lang-nursery/rust-clippy/issues/860)).
 
 **Example:**
 ```rust,ignore
@@ -2234,7 +2274,8 @@ match x {
 
 **Default level:** Allow
 
-**What it does:** Checks for usage of `std::mem::forget(t)` where `t` is `Drop`.
+**What it does:** Checks for usage of `std::mem::forget(t)` where `t` is
+`Drop`.
 
 **Why is this bad?** `std::mem::forget(t)` prevents `t` from running its
 destructor, possibly causing leaks.
@@ -2271,7 +2312,8 @@ between 0 and 100, but has erroneously swapped `min` and `max`.
 
 **What it does:** Checks for `a op= a op b` or `a op= b op a` patterns.
 
-**Why is this bad?** Most likely these are bugs where one meant to write `a op= b`.
+**Why is this bad?** Most likely these are bugs where one meant to write `a
+op= b`.
 
 **Known problems:** Someone might actually mean `a op= a op b`, but that
 should rather be written as `a = (2 * a) op b` where applicable.
@@ -2287,10 +2329,13 @@ a += a + b;
 
 **Default level:** Allow
 
-**What it does:** Warns if there is missing doc for any documentable item (public or private).
+**What it does:** Warns if there is missing doc for any documentable item
+(public or private).
 
-**Why is this bad?** Doc is good. *rustc* has a `MISSING_DOCS` allowed-by-default lint for
-public members, but has no way to enforce documentation of private items. This lint fixes that.
+**Why is this bad?** Doc is good. *rustc* has a `MISSING_DOCS`
+allowed-by-default lint for
+public members, but has no way to enforce documentation of private items.
+This lint fixes that.
 
 **Known problems:** None.
 
@@ -2298,7 +2343,8 @@ public members, but has no way to enforce documentation of private items. This l
 
 **Default level:** Warn
 
-**What it does:** Warns on hexadecimal literals with mixed-case letter digits.
+**What it does:** Warns on hexadecimal literals with mixed-case letter
+digits.
 
 **Why is this bad?** It looks confusing.
 
@@ -2313,13 +2359,16 @@ let y = 0x1a9BAcD;
 
 **Default level:** Warn
 
-**What it does:** Checks for modules that have the same name as their parent module
+**What it does:** Checks for modules that have the same name as their
+parent module
 
-**Why is this bad?** A typical beginner mistake is to have `mod foo;` and again `mod foo { ..
+**Why is this bad?** A typical beginner mistake is to have `mod foo;` and
+again `mod foo { ..
 }` in `foo.rs`.
 The expectation is that items inside the inner `mod foo { .. }` are then
 available
-                     through `foo::x`, but they are only available through `foo::foo::x`.
+through `foo::x`, but they are only available through
+`foo::foo::x`.
 If this is done on purpose, it would be better to choose a more
 representative module name.
 
@@ -2357,15 +2406,20 @@ x % 1
 
 **Default level:** Warn
 
-**What it does:** This lint checks for functions that take immutable references and return
+**What it does:** This lint checks for functions that take immutable
+references and return
 mutable ones.
 
-**Why is this bad?** This is trivially unsound, as one can create two mutable references
-from the same (immutable!) source. This [error](https://github.com/rust-lang/rust/issues/39465)
+**Why is this bad?** This is trivially unsound, as one can create two
+mutable references
+from the same (immutable!) source. This
+[error](https://github.com/rust-lang/rust/issues/39465)
 actually lead to an interim Rust release 1.15.1.
 
-**Known problems:** To be on the conservative side, if there's at least one mutable reference
-with the output lifetime, this lint will not trigger. In practice, this case is unlikely anyway.
+**Known problems:** To be on the conservative side, if there's at least one
+mutable reference
+with the output lifetime, this lint will not trigger. In practice, this
+case is unlikely anyway.
 
 **Example:**
 ```rust
@@ -2412,10 +2466,12 @@ let x = Mutex::new(&y);
 
 **Default level:** Allow
 
-**What it does:** Checks for usages of `Mutex<X>` where `X` is an integral type.
+**What it does:** Checks for usages of `Mutex<X>` where `X` is an integral
+type.
 
-**Why is this bad?** Using a mutex just to make access to a plain integer sequential is
-shooting flies with cannons. `std::atomic::AtomicUsize` is leaner and faster.
+**Why is this bad?** Using a mutex just to make access to a plain integer
+sequential is
+shooting flies with cannons. `std::atomic::usize` is leaner and faster.
 
 **Known problems:** This lint cannot detect if the mutex is actually used
 for waiting before a critical section.
@@ -2425,11 +2481,32 @@ for waiting before a critical section.
 let x = Mutex::new(0usize);
 ```
 
+# `naive_bytecount`
+
+**Default level:** Warn
+
+**What it does:** Checks for naive byte counts
+
+**Why is this bad?** The [`bytecount`](https://crates.io/crates/bytecount)
+crate has methods to count your bytes faster, especially for large slices.
+
+**Known problems:** If you have predominantly small slices, the
+`bytecount::count(..)` method may actually be slower. However, if you can
+ensure that less than 2³²-1 matches arise, the `naive_count_32(..)` can be
+faster in those cases.
+
+**Example:**
+
+```rust
+&my_data.filter(|&x| x == 0u8).count() // use bytecount::count instead
+```
+
 # `needless_bool`
 
 **Default level:** Warn
 
-**What it does:** Checks for expressions of the form `if c { true } else { false }`
+**What it does:** Checks for expressions of the form `if c { true } else {
+false }`
 (or vice versa) and suggest using the condition directly.
 
 **Why is this bad?** Redundant code.
@@ -2467,7 +2544,8 @@ let x: &i32 = &&&&&&5;
 
 **What it does:** Checks for useless borrowed references.
 
-**Why is this bad?** It is completely useless and make the code look more complex than it
+**Why is this bad?** It is completely useless and make the code look more
+complex than it
 actually is.
 
 **Known problems:** None.
@@ -2477,8 +2555,9 @@ actually is.
     let mut v = Vec::<String>::new();
     let _ = v.iter_mut().filter(|&ref a| a.is_empty());
 ```
-This closure takes a reference on something that has been matched as a reference and
-dereferenced.
+This clojure takes a reference on something that has been matched as a
+reference and
+de-referenced.
 As such, it could just be |a| a.is_empty()
 
 # `needless_continue`
@@ -2568,10 +2647,12 @@ fn in_and_out<'a>(x: &'a u8, y: u8) -> &'a u8 { x }
 
 **Default level:** Warn
 
-**What it does:** Checks for functions taking arguments by value, but not consuming them in its
+**What it does:** Checks for functions taking arguments by value, but not
+consuming them in its
 body.
 
-**Why is this bad?** Taking arguments by reference is more flexible and can sometimes avoid
+**Why is this bad?** Taking arguments by reference is more flexible and can
+sometimes avoid
 unnecessary allocations.
 
 **Known problems:** Hopefully none.
@@ -2611,7 +2692,8 @@ for i in 0..vec.len() {
 **Why is this bad?** Removing the `return` and semicolon will make the code
 more rusty.
 
-**Known problems:** None.
+**Known problems:** If the computation returning the value borrows a local
+variable, removing the `return` may run afoul of the borrow checker.
 
 **Example:**
 ```rust
@@ -2841,7 +2923,8 @@ valid.
 **Known problems:**
 
 * It does not check functions recursively so if the pointer is passed to a
-private non-`unsafe` function which does the dereferencing, the lint won't trigger.
+private non-`unsafe` function which does the dereferencing, the lint won't
+trigger.
 * It only checks for arguments whose type are raw pointers, not raw pointers
 got from an argument in some other way (`fn foo(bar: &[*const u8])` or
 `some_argument.get_raw_ptr()`).
@@ -2871,7 +2954,8 @@ x.ok().expect("why did I do this again?")
 
 **Default level:** Warn
 
-**What it does:** Checks for arguments to `==` which have their address taken to satisfy a bound
+**What it does:** Checks for arguments to `==` which have their address
+taken to satisfy a bound
 and suggests to dereference the other argument instead
 
 **Why is this bad?** It is more idiomatic to dereference the other argument.
@@ -2964,7 +3048,8 @@ foo.unwrap_or_default()
 
 **Default level:** Deny
 
-**What it does:** Checks for out of bounds array indexing with a constant index.
+**What it does:** Checks for out of bounds array indexing with a constant
+index.
 
 **Why is this bad?** This will always panic at runtime.
 
@@ -3050,8 +3135,10 @@ let a = &[
 
 **What it does:** Checks for operations where precedence may be unclear
 and suggests to add parentheses. Currently it catches the following:
-* mixed usage of arithmetic and bit shifting/combining operators without parentheses
-* a "negative" numeric literal (which is really a unary `-` followed by a numeric literal)
+* mixed usage of arithmetic and bit shifting/combining operators without
+parentheses
+* a "negative" numeric literal (which is really a unary `-` followed by a
+numeric literal)
   followed by a method call
 
 **Why is this bad?** Not everyone knows the precedence of those operators by
@@ -3085,10 +3172,12 @@ println!("Hello world!");
 
 **Default level:** Warn
 
-**What it does:** This lint warns when you using `print!()` with a format string that
+**What it does:** This lint warns when you using `print!()` with a format
+string that
 ends in a newline.
 
-**Why is this bad?** You should use `println!()` instead, which appends the newline.
+**Why is this bad?** You should use `println!()` instead, which appends the
+newline.
 
 **Known problems:** None.
 
@@ -3101,11 +3190,14 @@ print!("Hello {}!\n", name);
 
 **Default level:** Warn
 
-**What it does:** This lint checks for function arguments of type `&String` or `&Vec` unless
+**What it does:** This lint checks for function arguments of type `&String`
+or `&Vec` unless
 the references are mutable.
 
-**Why is this bad?** Requiring the argument to be of the specific size makes the function less
-useful for no benefit; slices in the form of `&[T]` or `&str` usually suffice and can be
+**Why is this bad?** Requiring the argument to be of the specific size
+makes the function less
+useful for no benefit; slices in the form of `&[T]` or `&str` usually
+suffice and can be
 obtained from other types, too.
 
 **Known problems:** None.
@@ -3150,7 +3242,8 @@ if given a zero
 
 **Default level:** Warn
 
-**What it does:** Checks for zipping a collection with the range of `0.._.len()`.
+**What it does:** Checks for zipping a collection with the range of
+`0.._.len()`.
 
 **Why is this bad?** The code is better expressed with `.enumerate()`.
 
@@ -3178,15 +3271,18 @@ and gives the optimizer more work.
 ```rust
 xs.map(|x| foo(x))
 ```
-where `foo(_)` is a plain function that takes the exact argument type of `x`.
+where `foo(_)` is a plain function that takes the exact argument type of
+`x`.
 
 # `redundant_closure_call`
 
 **Default level:** Warn
 
-**What it does:** Detects closures called in the same expression where they are defined.
+**What it does:** Detects closures called in the same expression where they
+are defined.
 
-**Why is this bad?** It is unnecessarily adding to the expression's complexity.
+**Why is this bad?** It is unnecessarily adding to the expression's
+complexity.
 
 **Known problems:** None.
 
@@ -3201,7 +3297,8 @@ where `foo(_)` is a plain function that takes the exact argument type of `x`.
 
 **What it does:** Checks for patterns in the form `name @ _`.
 
-**Why is this bad?** It's almost always more readable to just use direct bindings.
+**Why is this bad?** It's almost always more readable to just use direct
+bindings.
 
 **Known problems:** None.
 
@@ -3301,7 +3398,8 @@ used, but the type system can't be used to enforce it (yet).
 
 **Known problems:** None.
 
-**Example:** Implementing `Visitor::visit_string` but not `Visitor::visit_str`.
+**Example:** Implementing `Visitor::visit_string` but not
+`Visitor::visit_str`.
 
 # `shadow_reuse`
 
@@ -3367,11 +3465,14 @@ let x = y; let x = z; // shadows the earlier binding
 
 **Default level:** Warn
 
-**What it does:** Checks for the use of short circuit boolean conditions as a
+**What it does:** Checks for the use of short circuit boolean conditions as
+a
 statement.
 
-**Why is this bad?** Using a short circuit boolean condition as a statement may
-hide the fact that the second part is executed or not depending on the outcome of
+**Why is this bad?** Using a short circuit boolean condition as a statement
+may
+hide the fact that the second part is executed or not depending on the
+outcome of
 the first part.
 
 **Known problems:** None.
@@ -3385,10 +3486,12 @@ f() && g();  // We should write `if f() { g(); }`.
 
 **Default level:** Warn
 
-**What it does:** Checks for `assert!(x == y)` or `assert!(x != y)` which can be better written
+**What it does:** Checks for `assert!(x == y)` or `assert!(x != y)` which
+can be better written
 using `assert_eq` or `assert_ne` if `x` and `y` implement `Debug` trait.
 
-**Why is this bad?** `assert_eq` and `assert_ne` provide better assertion failure reporting.
+**Why is this bad?** `assert_eq` and `assert_ne` provide better assertion
+failure reporting.
 
 **Known problems:** Hopefully none.
 
@@ -3397,7 +3500,8 @@ using `assert_eq` or `assert_ne` if `x` and `y` implement `Debug` trait.
 let (x, y) = (1, 2);
 
 assert!(x == y);  // assertion failed: x == y
-assert_eq!(x, y); // assertion failed: `(left == right)` (left: `1`, right: `2`)
+assert_eq!(x, y); // assertion failed: `(left == right)` (left: `1`, right:
+`2`)
 ```
 
 # `should_implement_trait`
@@ -3410,7 +3514,8 @@ post](http://llogiq.github.io/2015/07/30/traits.html) for further
 information) instead of an inherent implementation.
 
 **Why is this bad?** Implementing the traits improve ergonomics for users of
-the code, often with very little cost. Also people seeing a `mul(...)` method
+the code, often with very little cost. Also people seeing a `mul(...)`
+method
 may expect `*` to work equally, so you should have good reason to disappoint
 them.
 
@@ -3627,9 +3732,11 @@ mod cake {
 
 **Default level:** Warn
 
-**What it does:** Checks for use of the non-existent `=*`, `=!` and `=-` operators.
+**What it does:** Checks for use of the non-existent `=*`, `=!` and `=-`
+operators.
 
-**Why is this bad?** This is either a typo of `*=`, `!=` or `-=` or confusing.
+**Why is this bad?** This is either a typo of `*=`, `!=` or `-=` or
+confusing.
 
 **Known problems:** None.
 
@@ -3684,7 +3791,8 @@ updated, why not write the structure you want in the first place?
 
 **Default level:** Warn
 
-**What it does:** Checks for getting the inner pointer of a temporary `CString`.
+**What it does:** Checks for getting the inner pointer of a temporary
+`CString`.
 
 **Why is this bad?** The inner pointer of a `CString` is only valid as long
 as the `CString` is alive.
@@ -3720,7 +3828,8 @@ grouping some parameters into a new type.
 
 **Example:**
 ```rust
-fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .. }
+fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b:
+f32) { .. }
 ```
 
 **Configuration:** This lint has the following configuration variables:
@@ -3731,7 +3840,8 @@ fn foo(x: u32, y: u32, name: &str, c: Color, w: f32, h: f32, a: f32, b: f32) { .
 
 **Default level:** Warn
 
-**What it does:** Checks for function arguments and let bindings denoted as `ref`.
+**What it does:** Checks for function arguments and let bindings denoted as
+`ref`.
 
 **Why is this bad?** The `ref` declaration makes the function take an owned
 value, but turns the argument into a reference (which means that the value
@@ -3952,7 +4062,8 @@ use crossbeam::{spawn_unsafe as spawn};
 
 **Default level:** Allow
 
-**What it does:** Warns if literal suffixes are not separated by an underscore.
+**What it does:** Warns if literal suffixes are not separated by an
+underscore.
 
 **Why is this bad?** It is much less readable.
 
@@ -4004,9 +4115,12 @@ vec.iter().map(|x| /* some operation returning () */).collect::<Vec<_>>();
 
 **What it does:** Checks for unused written/read amount.
 
-**Why is this bad?** `io::Write::write` and `io::Read::read` are not guaranteed to
-process the entire buffer. They return how many bytes were processed, which might be smaller
-than a given buffer's length. If you don't need to deal with partial-write/read, use
+**Why is this bad?** `io::Write::write` and `io::Read::read` are not
+guaranteed to
+process the entire buffer. They return how many bytes were processed, which
+might be smaller
+than a given buffer's length. If you don't need to deal with
+partial-write/read, use
 `write_all`/`read_exact` instead.
 
 **Known problems:** Detects only common patterns.
@@ -4073,11 +4187,43 @@ debugging Rust code. It should not be used in in user-facing output.
 println!("{:?}", foo);
 ```
 
+# `use_self`
+
+**Default level:** Allow
+
+**What it does:** Checks for unnecessary repetition of structure name when a
+replacement with `Self` is applicable.
+
+**Why is this bad?** Unnecessary repetition. Mixed use of `Self` and struct name
+feels inconsistent.
+
+**Known problems:** None.
+
+**Example:**
+```rust
+struct Foo {}
+impl Foo {
+    fn new() -> Foo {
+        Foo {}
+    }
+}
+```
+could be
+```
+struct Foo {}
+impl Foo {
+    fn new() -> Self {
+        Self {}
+    }
+}
+```
+
 # `used_underscore_binding`
 
 **Default level:** Allow
 
-**What it does:** Checks for the use of bindings with a single leading underscore.
+**What it does:** Checks for the use of bindings with a single leading
+underscore.
 
 **Why is this bad?** A single leading underscore is usually used to indicate
 that a binding will not be used. Using such a binding breaks this
@@ -4089,7 +4235,8 @@ macro, it has been allowed in the mean time.
 **Example:**
 ```rust
 let _x = 0;
-let y = _x + 1; // Here we are using `_x`, even though it has a leading underscore.
+let y = _x + 1; // Here we are using `_x`, even though it has a leading
+underscore.
                 // We should rename `_x` to `x`
 ```
 
@@ -4097,12 +4244,15 @@ let y = _x + 1; // Here we are using `_x`, even though it has a leading undersco
 
 **Default level:** Warn
 
-**What it does:** Checks for `extern crate` and `use` items annotated with lint attributes
+**What it does:** Checks for `extern crate` and `use` items annotated with
+lint attributes
 
-**Why is this bad?** Lint attributes have no effect on crate imports. Most likely a `!` was
+**Why is this bad?** Lint attributes have no effect on crate imports. Most
+likely a `!` was
 forgotten
 
-**Known problems:** Technically one might allow `unused_import` on a `use` item,
+**Known problems:** Technically one might allow `unused_import` on a `use`
+item,
 but it's easier to remove the unused item.
 
 **Example:**
@@ -4218,7 +4368,8 @@ foo(&vec![1, 2])
 **What it does:** Checks for bit masks that can be replaced by a call
 to `trailing_zeros`
 
-**Why is this bad?** `x.trailing_zeros() > 4` is much clearer than `x & 15 == 0`
+**Why is this bad?** `x.trailing_zeros() > 4` is much clearer than `x & 15
+== 0`
 
 **Known problems:** llvm generates better code for `x & 15 == 0` on x86
 
@@ -4234,7 +4385,8 @@ x & 0x1111 == 0
 **What it does:** Detects `loop + match` combinations that are easier
 written as a `while let` loop.
 
-**Why is this bad?** The `while let` loop is usually shorter and more readable.
+**Why is this bad?** The `while let` loop is usually shorter and more
+readable.
 
 **Known problems:** Sometimes the wrong binding is displayed (#383).
 
@@ -4340,7 +4492,8 @@ let ptr: *const T = core::intrinsics::transmute('x')`
 
 **What it does:** Checks for `0.0 / 0.0`.
 
-**Why is this bad?** It's less readable than `std::f32::NAN` or `std::f64::NAN`.
+**Why is this bad?** It's less readable than `std::f32::NAN` or
+`std::f64::NAN`.
 
 **Known problems:** None.
 
@@ -4355,8 +4508,10 @@ let ptr: *const T = core::intrinsics::transmute('x')`
 
 **What it does:** Warns if an integral constant literal starts with `0`.
 
-**Why is this bad?** In some languages (including the infamous C language and most of its
-family), this marks an octal constant. In Rust however, this is a decimal constant. This could
+**Why is this bad?** In some languages (including the infamous C language
+and most of its
+family), this marks an octal constant. In Rust however, this is a decimal
+constant. This could
 be confusing for both the writer and a reader of the constant.
 
 **Known problems:** None.
@@ -4412,4 +4567,5 @@ sorts of April fools, but otherwise is very much frowned upon.
 
 **Known problems:** None.
 
-**Example:** You don't see it, but there may be a zero-width space somewhere in this text.
+**Example:** You don't see it, but there may be a zero-width space
+somewhere in this text.
