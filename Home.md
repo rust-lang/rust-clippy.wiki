@@ -1,3 +1,7 @@
+**The wiki has been deprecated, please use https://rust-lang-nursery.github.io/rust-clippy/master/index.html instead. It is much more convenient to use and automatically updated with every new clippy version**
+
+----
+
 Welcome to the rust-clippy wiki!
 
 Here we aim to collect further explanations on the lints clippy provides. So without further ado:
