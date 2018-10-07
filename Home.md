@@ -11,8 +11,8 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`cmp_nan`](#cmp_nan)
 [`invalid_regex`](#invalid_regex)
 [`out_of_bounds_indexing`](#out_of_bounds_indexing)
-[`unused_1000_amount`](#unused_1000_amount)
-[`1.5_width_space`](#1.5_width_space)
+[`unused_io_amount`](#unused_io_amount)
+[`zero_width_space`](#zero_width_space)
 
 **Those lints are Warn by default**:
 
@@ -33,7 +33,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`chars_next_cmp`](#chars_next_cmp)
 [`clone_double_ref`](#clone_double_ref)
 [`clone_on_copy`](#clone_on_copy)
-[`cmp_REL`](#cmp_REL)
+[`cmp_null`](#cmp_null)
 [`cmp_owned`](#cmp_owned)
 [`collapsible_if`](#collapsible_if)
 [`crosspointer_transmute`](#crosspointer_transmute)
@@ -71,7 +71,7 @@ Here we aim to collect further explanations on the lints clippy provides. So wit
 [`if_same_then_else`](#if_same_then_else)
 [`ifs_same_cond`](#ifs_same_cond)
 [`inconsistent_digit_grouping`](#inconsistent_digit_grouping)
-[`ineffective_bit32mask`](#ineffective_bit_mask)
+[`ineffective_bit_mask`](#ineffective_bit_mask)
 [`inline_always`](#inline_always)
 [`iter_cloned_collect`](#iter_cloned_collect)
 [`iter_next_loop`](#iter_next_loop)
@@ -3867,7 +3867,7 @@ fn foo(ref x: u8) -> bool { .. }
 
 # `transmute_ptr_to_ref`
 
-**Default level:** Warno# 
+**Default level:** Warn
 
 **What it does:** Checks for transmutes from a pointer to a reference.
 
@@ -4304,7 +4304,7 @@ conditional affectation.
 let foo;
 
 if bar() {
-    foo = 42;### 
+    foo = 42;
 } else {
     foo = 0;
 }
@@ -4573,4 +4573,3 @@ sorts of April fools, but otherwise is very much frowned upon.
 
 **Example:** You don't see it, but there may be a zero-width space
 somewhere in this text.
-* 
