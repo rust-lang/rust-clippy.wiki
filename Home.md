@@ -1454,7 +1454,12 @@ std::mem::forget(&x) // Should have been forget(x), x will still be dropped
 **Why is this bad?** Using the Index trait (`[]`) is more clear and more
 concise.
 
-**Known problems:** None.
+**Known problems:** Not a replacement for error handling: Using either
+`.unwrap()` or the Index syntax (`[]`) carries the risk of causing a 
+`panic`. If the use of `.get().unwrap()` was a temporary placeholder for
+dealing with the `Option` type, then this is not a replacement for error 
+handling. If there is a chance that `.get().unwrap()` will be `None`
+in your program, then it is advisable that the `None` case is handled.
 
 **Example:**
 ```rust
