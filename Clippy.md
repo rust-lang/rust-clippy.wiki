@@ -1,0 +1,1 @@
+All documentation lives in the [book](https://doc.rust-lang.org/clippy/).
